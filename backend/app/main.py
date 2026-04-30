@@ -1,8 +1,11 @@
 from fastapi import FastAPI
 
+from app.db import init_db
+
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Mentor Evaluation API")
+    init_db(app)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
