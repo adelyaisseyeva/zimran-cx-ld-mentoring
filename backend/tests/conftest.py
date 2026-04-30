@@ -2,9 +2,9 @@ import os
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from tortoise import Tortoise
+from tortoise import Tortoise, connections
 
-from app.db import MODEL_MODULES, close_test_db, init_test_db
+from app.db import close_test_db, init_test_db
 from app.main import create_app
 
 TEST_DB_URL = os.getenv(
@@ -17,10 +17,16 @@ TEST_DB_URL = os.getenv(
 async def db():
     await init_test_db(TEST_DB_URL)
     yield
-    # Drop everything between tests for isolation
-    for conn in Tortoise._connections.all():
-        pass
-    await Tortoise._drop_databases()
+    # Truncate all tables between tests for isolation
+    conn = connections.get("default")
+    tables = [
+        model._meta.db_table
+        for app in Tortoise.apps.values()
+        for model in app.values()
+    ]
+    if tables:
+        quoted = ", ".join(f'"{t}"' for t in tables)
+        await conn.execute_script(f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE;")
     await close_test_db()
 
 
