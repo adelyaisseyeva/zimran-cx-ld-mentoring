@@ -1,21 +1,56 @@
-import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./auth/AuthContext";
+import { Layout } from "./components/Layout";
+import { RequireAuth } from "./components/RequireAuth";
 import { LoginPage } from "./pages/LoginPage";
 
-function Inner() {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="p-8">Loading…</div>;
-  if (!user) return <LoginPage />;
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold">Welcome, {user.full_name}</h1>
-    </div>
-  );
+function Placeholder({ name }: { name: string }) {
+  return <h1 className="text-xl font-bold">{name}</h1>;
 }
 
 export default function App() {
   return (
     <AuthProvider>
-      <Inner />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Layout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Navigate to="/mentees" replace />} />
+            <Route path="/mentees" element={<Placeholder name="Mentees" />} />
+            <Route path="/my-shifts" element={<Placeholder name="My shifts" />} />
+            <Route
+              path="/admin/properties"
+              element={
+                <RequireAuth role="admin">
+                  <Placeholder name="Properties" />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/topics"
+              element={
+                <RequireAuth role="admin">
+                  <Placeholder name="Topics" />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <RequireAuth role="admin">
+                  <Placeholder name="Users" />
+                </RequireAuth>
+              }
+            />
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   );
 }
