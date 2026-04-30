@@ -5,6 +5,13 @@ import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import type { Mentee, Scorecard, Shift } from "../types";
 
 type AdminUser = { id: number; full_name: string; role: "mentor" | "admin" };
+type Topic = { id: number; day_number: number; label: string; display_order: number; is_active: boolean };
+type TopicResponse = {
+  id: number;
+  topic_id: number;
+  status: "covered" | "not_covered";
+  reason: string | null;
+};
 
 const CRITERIA: { key: string; label: string }[] = [
   { key: "tech_proficiency", label: "Tech" },
@@ -26,6 +33,8 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   const [mentors, setMentors] = useState<AdminUser[]>([]);
   const [selectedShiftId, setSelectedShiftId] = useState<number | null>(null);
   const [scorecard, setScorecard] = useState<Scorecard | null>(null);
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [topicResponses, setTopicResponses] = useState<Record<number, TopicResponse>>({});
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -44,8 +53,11 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   useEffect(() => {
     if (selectedShiftId === null) {
       setScorecard(null);
+      setTopics([]);
+      setTopicResponses({});
       return;
     }
+    const shift = shifts.find((s) => s.id === selectedShiftId);
     (async () => {
       try {
         const sc = await api<Scorecard>(`/scorecards/by-shift/${selectedShiftId}`);
@@ -53,8 +65,20 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
       } catch {
         setScorecard(null);
       }
+      if (shift) {
+        const t = await api<{ items: Topic[] }>(
+          `/topics?day_number=${shift.day_number}&active_only=true`
+        );
+        setTopics(t.items);
+        const r = await api<{ items: TopicResponse[] }>(
+          `/shifts/${selectedShiftId}/topic-responses`
+        );
+        const map: Record<number, TopicResponse> = {};
+        r.items.forEach((x) => (map[x.topic_id] = x));
+        setTopicResponses(map);
+      }
     })();
-  }, [selectedShiftId]);
+  }, [selectedShiftId, shifts]);
 
   const menteeById = new Map(mentees.map((m) => [m.id, m]));
   const mentorById = new Map(mentors.map((u) => [u.id, u]));
@@ -119,6 +143,26 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
     if (!scorecard) return;
     setScorecard({ ...scorecard, [field]: value });
     debouncedSave({ [field]: value });
+  };
+
+  const upsertTopicResponse = async (
+    topicId: number,
+    status: "covered" | "not_covered"
+  ) => {
+    if (!selectedShiftId) return;
+    setSaving(true);
+    try {
+      const r = await api<TopicResponse>(
+        `/shifts/${selectedShiftId}/topic-responses`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ topic_id: topicId, status }),
+        }
+      );
+      setTopicResponses((prev) => ({ ...prev, [topicId]: r }));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -263,6 +307,77 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                 </div>
               </div>
             </div>
+
+            {topics.length > 0 && (
+              <div className="border-t pt-5">
+                <div className="mb-3 flex items-baseline justify-between">
+                  <h2 className="text-lg font-semibold">
+                    Day {selected.shift.day_number} checklist
+                  </h2>
+                  <div className="text-sm text-slate-500">
+                    {Object.values(topicResponses).filter((r) => r.status === "covered").length}{" "}
+                    / {topics.length} covered
+                  </div>
+                </div>
+                <ul className="space-y-1">
+                  {topics
+                    .slice()
+                    .sort((a, b) => a.display_order - b.display_order)
+                    .map((t) => {
+                      const r = topicResponses[t.id];
+                      const covered = r?.status === "covered";
+                      const notCovered = r?.status === "not_covered";
+                      return (
+                        <li
+                          key={t.id}
+                          className="grid grid-cols-[max-content_1fr_max-content] items-start gap-3 border-b py-2"
+                        >
+                          <span className="w-6 text-right text-sm text-slate-400">
+                            {t.display_order}
+                          </span>
+                          <span
+                            className={`whitespace-pre-wrap text-sm ${
+                              covered
+                                ? "text-slate-900"
+                                : notCovered
+                                ? "text-slate-500 line-through"
+                                : "text-slate-700"
+                            }`}
+                          >
+                            {t.label}
+                          </span>
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => upsertTopicResponse(t.id, "covered")}
+                              className={`rounded px-2 py-1 text-xs ${
+                                covered
+                                  ? "bg-green-100 text-green-700"
+                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            >
+                              ✓ Covered
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={() => upsertTopicResponse(t.id, "not_covered")}
+                              className={`rounded px-2 py-1 text-xs ${
+                                notCovered
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              } disabled:cursor-not-allowed disabled:opacity-60`}
+                            >
+                              ✗ Not covered
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </section>
