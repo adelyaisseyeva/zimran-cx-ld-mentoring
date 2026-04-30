@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.auth.routes import router as auth_router
 from app.db import init_db
 from app.routers.properties import router as properties_router
+from app.routers.topics import router as topics_router
 from app.routers.users import router as users_router
 
 
@@ -12,6 +13,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(users_router)
     app.include_router(properties_router)
+    app.include_router(topics_router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
