@@ -128,44 +128,57 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
           <div className="text-slate-500">Select a row to see details</div>
         ) : (
           <div className="space-y-5">
-            <h1 className="text-3xl font-bold">{selected.mentee!.full_name}</h1>
+            <header>
+              <h1 className="text-3xl font-bold">{selected.mentee!.full_name}</h1>
+              <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+                <dt className="text-slate-500">Mentor</dt>
+                <dd className="text-slate-900">{selected.mentor!.full_name}</dd>
+                <dt className="text-slate-500">Day</dt>
+                <dd className="text-slate-900">{selected.shift.day_number}</dd>
+                <dt className="text-slate-500">Date</dt>
+                <dd className="text-slate-900">
+                  {formatDate(selected.shift.shift_date)}
+                </dd>
+                <dt className="text-slate-500">Product</dt>
+                <dd className="text-slate-900">{selected.mentee!.property.name}</dd>
+                <dt className="text-slate-500">Status</dt>
+                <dd className="text-slate-900">{scorecard?.status ?? "not started"}</dd>
+              </dl>
+            </header>
 
-            <FieldRow label="Mentor">{selected.mentor!.full_name}</FieldRow>
-            <FieldRow label="Day">{selected.shift.day_number}</FieldRow>
-            <FieldRow label="Date">{formatDate(selected.shift.shift_date)}</FieldRow>
-            <FieldRow label="Product">{selected.mentee!.property.name}</FieldRow>
+            <div className="border-t pt-5">
+              {CRITERIA.map(({ key, label }) => {
+                const c = criteriaByKey.get(key);
+                return (
+                  <div key={key} className="mb-4 space-y-3">
+                    <FieldRow label={`${label} Score`}>
+                      {c?.score != null ? (
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-sm font-medium text-blue-700">
+                          {c.score}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </FieldRow>
+                    <FieldRow label={`${label} Note`}>
+                      {c?.comment || <span className="text-slate-400">—</span>}
+                    </FieldRow>
+                  </div>
+                );
+              })}
 
-            {CRITERIA.map(({ key, label }) => {
-              const c = criteriaByKey.get(key);
-              return (
-                <div key={key} className="space-y-3">
-                  <FieldRow label={`${label} Score`}>
-                    {c?.score != null ? (
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-sm font-medium text-blue-700">
-                        {c.score}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
-                  </FieldRow>
-                  <FieldRow label={`${label} Note`}>
-                    {c?.comment || <span className="text-slate-400">—</span>}
-                  </FieldRow>
-                </div>
-              );
-            })}
-
-            <FieldRow label="Strengths">
-              {scorecard?.strengths || <span className="text-slate-400">—</span>}
-            </FieldRow>
-            <FieldRow label="Areas for improvement">
-              {scorecard?.areas_for_improvement || (
-                <span className="text-slate-400">—</span>
-              )}
-            </FieldRow>
-
-            <div className="pt-2 text-xs text-slate-500">
-              Status: {scorecard?.status ?? "not started"}
+              <FieldRow label="Strengths">
+                {scorecard?.strengths || (
+                  <span className="text-slate-400">—</span>
+                )}
+              </FieldRow>
+              <div className="mt-3">
+                <FieldRow label="Areas for improvement">
+                  {scorecard?.areas_for_improvement || (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </FieldRow>
+              </div>
             </div>
           </div>
         )}
