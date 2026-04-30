@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Mentee, Scorecard, Shift } from "../types";
 import { MenteesCardsView } from "../views/MenteesCardsView";
+import { MenteesDetailView } from "../views/MenteesDetailView";
 
 type View = "cards" | "detail";
 
@@ -56,7 +57,9 @@ export function MenteesPage() {
         </button>
       </div>
       {view === "cards" && <MenteesCardsView data={data} />}
-      {view === "detail" && <div>Detail view (Task 28)</div>}
+      {view === "detail" && (
+        <MenteesDetailView mentees={data.map((d) => d.mentee)} />
+      )}
     </div>
   );
 }
