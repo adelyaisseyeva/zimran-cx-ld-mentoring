@@ -13,7 +13,7 @@ type CardData = {
 };
 
 export function MenteesPage() {
-  const [view, setView] = useState<View>("cards");
+  const [view, setView] = useState<View>("detail");
   const [data, setData] = useState<CardData[] | null>(null);
 
   useEffect(() => {
