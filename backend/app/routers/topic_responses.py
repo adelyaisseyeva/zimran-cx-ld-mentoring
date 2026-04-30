@@ -42,7 +42,9 @@ async def upsert_response(
     shift = await Shift.get_or_none(id=shift_id)
     if shift is None:
         raise HTTPException(status_code=404)
-    if user.role != UserRole.MENTOR or shift.mentor_id != user.id:
+    if user.role != UserRole.ADMIN and not (
+        user.role == UserRole.MENTOR and shift.mentor_id == user.id
+    ):
         raise HTTPException(status_code=403)
     sc = await Scorecard.get_or_none(shift_id=shift.id)
     if sc is not None and sc.status == ScorecardStatus.LOCKED:

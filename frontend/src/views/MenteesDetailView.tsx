@@ -109,9 +109,9 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   const canEdit =
     !!selected &&
     !!user &&
-    user.role === "mentor" &&
-    selected.shift.mentor_id === user.id &&
-    scorecard?.status !== "locked";
+    scorecard?.status !== "locked" &&
+    (user.role === "admin" ||
+      (user.role === "mentor" && selected.shift.mentor_id === user.id));
 
   const debouncedSave = useDebouncedCallback(async (patch: object) => {
     if (!selectedShiftId) return;

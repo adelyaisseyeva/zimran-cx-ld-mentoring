@@ -58,14 +58,20 @@ async def get_by_shift(shift_id: int, user: User = Depends(current_user)):
     shift = await Shift.get_or_none(id=shift_id)
     if shift is None:
         raise HTTPException(status_code=404)
-    # Only the assigned mentor lazily creates a scorecard; others must read existing only.
-    if shift.mentor_id == user.id:
+    # Assigned mentor and admins lazily create the scorecard; other mentors read-only.
+    if user.role == UserRole.ADMIN or shift.mentor_id == user.id:
         sc = await _get_or_create(shift, user)
     else:
         sc = await Scorecard.get_or_none(shift_id=shift.id)
         if sc is None:
             raise HTTPException(status_code=404)
     return await _to_out(sc)
+
+
+def _can_edit(user: User, shift: Shift) -> bool:
+    return user.role == UserRole.ADMIN or (
+        user.role == UserRole.MENTOR and shift.mentor_id == user.id
+    )
 
 
 @router.patch("/by-shift/{shift_id}", response_model=ScorecardOut)
@@ -77,8 +83,8 @@ async def update_draft(
     shift = await Shift.get_or_none(id=shift_id)
     if shift is None:
         raise HTTPException(status_code=404)
-    if user.role != UserRole.MENTOR or shift.mentor_id != user.id:
-        raise HTTPException(status_code=403, detail="only the assigned mentor can edit")
+    if not _can_edit(user, shift):
+        raise HTTPException(status_code=403, detail="not allowed to edit this scorecard")
     sc = await Scorecard.get_or_none(shift_id=shift.id)
     if sc is None:
         raise HTTPException(status_code=404)
@@ -109,7 +115,7 @@ async def submit_scorecard(shift_id: int, user: User = Depends(current_user)):
     shift = await Shift.get_or_none(id=shift_id)
     if shift is None:
         raise HTTPException(status_code=404)
-    if user.role != UserRole.MENTOR or shift.mentor_id != user.id:
+    if not _can_edit(user, shift):
         raise HTTPException(status_code=403)
     sc = await Scorecard.get_or_none(shift_id=shift.id)
     if sc is None:
