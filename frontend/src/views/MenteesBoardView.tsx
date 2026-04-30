@@ -20,32 +20,32 @@ function classify(scorecard: Scorecard | undefined): Column {
   return "not_started";
 }
 
-function overallScore(scorecard: Scorecard | undefined): number | null {
+function overallPercent(scorecard: Scorecard | undefined): number | null {
   if (!scorecard) return null;
   const scores = scorecard.criteria
     .map((c) => c.score)
     .filter((s): s is number => s != null);
   if (scores.length === 0) return null;
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  return Math.round(avg * 10) / 10;
+  return Math.round((avg / 5) * 100);
 }
 
-function ScoreBadge({ score }: { score: number | null }) {
-  if (score == null) {
+function ScoreBadge({ percent }: { percent: number | null }) {
+  if (percent == null) {
     return <span className="text-sm text-slate-400">—</span>;
   }
-  // green > 4.5, yellow 3 to 4.5, red < 3
+  // green > 90%, yellow 60-90%, red < 60% (matches 1..5 thresholds: >4.5, 3..4.5, <3)
   const color =
-    score > 4.5
+    percent > 90
       ? "bg-green-100 text-green-700"
-      : score >= 3
+      : percent >= 60
       ? "bg-amber-100 text-amber-700"
       : "bg-red-100 text-red-700";
   return (
     <span
-      className={`inline-flex h-7 w-9 items-center justify-center rounded-full text-sm font-semibold ${color}`}
+      className={`inline-flex h-7 min-w-[3rem] items-center justify-center rounded-full px-2 text-sm font-semibold ${color}`}
     >
-      {score}
+      {percent}%
     </span>
   );
 }
@@ -121,7 +121,7 @@ export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
                   <div className="text-xs uppercase tracking-wide text-slate-500">
                     Day {shift.day_number}
                   </div>
-                  <ScoreBadge score={overallScore(scorecard)} />
+                  <ScoreBadge percent={overallPercent(scorecard)} />
                 </div>
               </div>
             ))}
