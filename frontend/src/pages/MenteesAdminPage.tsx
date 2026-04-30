@@ -16,8 +16,13 @@ export function MenteesAdminPage() {
     mentoring_start_date: "",
     property_id: 0,
   });
-  const [shiftForm, setShiftForm] = useState({
-    mentee_id: 0,
+  const [shiftForm, setShiftForm] = useState<{
+    mentee_ids: number[];
+    day_number: number;
+    shift_date: string;
+    mentor_id: number;
+  }>({
+    mentee_ids: [],
     day_number: 1,
     shift_date: "",
     mentor_id: 0,
@@ -60,22 +65,46 @@ export function MenteesAdminPage() {
   const createShift = async (e: React.FormEvent) => {
     e.preventDefault();
     setShiftError(null);
-    if (!shiftForm.mentee_id || !shiftForm.mentor_id) {
-      setShiftError("Pick a mentee and a mentor");
+    if (shiftForm.mentee_ids.length === 0 || !shiftForm.mentor_id) {
+      setShiftError("Pick at least one mentee and a mentor");
       return;
     }
-    try {
-      await api("/shifts", { method: "POST", body: JSON.stringify(shiftForm) });
-      setShiftForm({ mentee_id: 0, day_number: 1, shift_date: "", mentor_id: 0 });
-      await load();
-    } catch (err) {
-      const e = err as { status: number; details?: { detail?: unknown } };
-      const msg =
-        e.status === 409
-          ? "This mentee already has a shift for that day."
-          : `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`;
-      setShiftError(msg);
+    const failures: string[] = [];
+    for (const menteeId of shiftForm.mentee_ids) {
+      try {
+        await api("/shifts", {
+          method: "POST",
+          body: JSON.stringify({
+            mentee_id: menteeId,
+            day_number: shiftForm.day_number,
+            shift_date: shiftForm.shift_date,
+            mentor_id: shiftForm.mentor_id,
+          }),
+        });
+      } catch (err) {
+        const e = err as { status: number; details?: { detail?: unknown } };
+        const mentee = mentees.find((m) => m.id === menteeId);
+        const reason =
+          e.status === 409
+            ? "already has a shift for that day"
+            : JSON.stringify(e.details?.detail ?? e);
+        failures.push(`${mentee?.full_name ?? `#${menteeId}`}: ${reason}`);
+      }
     }
+    await load();
+    if (failures.length > 0) {
+      setShiftError(`Some shifts failed: ${failures.join("; ")}`);
+    } else {
+      setShiftForm({ mentee_ids: [], day_number: 1, shift_date: "", mentor_id: 0 });
+    }
+  };
+
+  const toggleMentee = (id: number) => {
+    setShiftForm((f) =>
+      f.mentee_ids.includes(id)
+        ? { ...f, mentee_ids: f.mentee_ids.filter((x) => x !== id) }
+        : { ...f, mentee_ids: [...f.mentee_ids, id] }
+    );
   };
 
   return (
@@ -138,62 +167,76 @@ export function MenteesAdminPage() {
 
       <section className="rounded-lg bg-white p-6 shadow">
         <h2 className="mb-4 text-xl font-bold">Assign shift</h2>
-        <form onSubmit={createShift} className="grid grid-cols-4 gap-2">
-          <select
-            required
-            value={shiftForm.mentee_id}
-            onChange={(e) =>
-              setShiftForm({ ...shiftForm, mentee_id: Number(e.target.value) })
-            }
-            className="rounded border px-3 py-2"
-          >
-            <option value="">Mentee…</option>
-            {mentees.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.full_name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={shiftForm.day_number}
-            onChange={(e) =>
-              setShiftForm({ ...shiftForm, day_number: Number(e.target.value) })
-            }
-            className="rounded border px-3 py-2"
-          >
-            <option value={1}>Day 1</option>
-            <option value={2}>Day 2</option>
-            <option value={3}>Day 3</option>
-          </select>
-          <input
-            type="date"
-            required
-            value={shiftForm.shift_date}
-            onChange={(e) => setShiftForm({ ...shiftForm, shift_date: e.target.value })}
-            className="rounded border px-3 py-2"
-          />
-          <select
-            required
-            value={shiftForm.mentor_id}
-            onChange={(e) =>
-              setShiftForm({ ...shiftForm, mentor_id: Number(e.target.value) })
-            }
-            className="rounded border px-3 py-2"
-          >
-            <option value="">Mentor…</option>
-            {mentors.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.full_name}
-              </option>
-            ))}
-          </select>
+        <p className="mb-3 text-sm text-slate-600">
+          Pick one or more mentees to assign to the same day, date, and mentor.
+        </p>
+        <form onSubmit={createShift} className="space-y-3">
+          <div>
+            <div className="mb-1 text-sm font-medium">Mentees</div>
+            {mentees.length === 0 && (
+              <div className="text-sm text-slate-500">
+                No mentees yet — add one above.
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-1 rounded border p-3 sm:grid-cols-3">
+              {mentees.map((m) => (
+                <label
+                  key={m.id}
+                  className="flex items-center gap-2 rounded px-2 py-1 hover:bg-slate-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={shiftForm.mentee_ids.includes(m.id)}
+                    onChange={() => toggleMentee(m.id)}
+                  />
+                  <span className="text-sm">{m.full_name}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <select
+              value={shiftForm.day_number}
+              onChange={(e) =>
+                setShiftForm({ ...shiftForm, day_number: Number(e.target.value) })
+              }
+              className="rounded border px-3 py-2"
+            >
+              <option value={1}>Day 1</option>
+              <option value={2}>Day 2</option>
+              <option value={3}>Day 3</option>
+            </select>
+            <input
+              type="date"
+              required
+              value={shiftForm.shift_date}
+              onChange={(e) => setShiftForm({ ...shiftForm, shift_date: e.target.value })}
+              className="rounded border px-3 py-2"
+            />
+            <select
+              required
+              value={shiftForm.mentor_id}
+              onChange={(e) =>
+                setShiftForm({ ...shiftForm, mentor_id: Number(e.target.value) })
+              }
+              className="rounded border px-3 py-2"
+            >
+              <option value="">Mentor…</option>
+              {mentors.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.full_name}
+                </option>
+              ))}
+            </select>
+          </div>
           {shiftError && (
-            <div className="col-span-4 rounded bg-red-50 p-2 text-sm text-red-700">
+            <div className="rounded bg-red-50 p-2 text-sm text-red-700">
               {shiftError}
             </div>
           )}
-          <button className="col-span-4 rounded bg-blue-600 px-4 py-2 text-white">
-            Create shift
+          <button className="w-full rounded bg-blue-600 px-4 py-2 text-white">
+            Create {shiftForm.mentee_ids.length || ""} shift
+            {shiftForm.mentee_ids.length === 1 ? "" : "s"}
           </button>
         </form>
 

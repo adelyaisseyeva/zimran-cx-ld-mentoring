@@ -9,7 +9,7 @@ export function Sidebar() {
   if (!user) return null;
   return (
     <aside className="flex h-screen w-56 flex-col border-r bg-white p-4">
-      <div className="mb-4 text-lg font-bold">Mentor Eval</div>
+      <div className="mb-4 text-lg font-bold">Mentoring File</div>
       <nav className="flex flex-col gap-1">
         <NavLink to="/mentees" className={linkClass}>Mentees</NavLink>
         {user.role === "mentor" && (
@@ -17,8 +17,6 @@ export function Sidebar() {
         )}
         {user.role === "admin" && (
           <>
-            <NavLink to="/admin/properties" className={linkClass}>Products</NavLink>
-            <NavLink to="/admin/topics" className={linkClass}>Topics</NavLink>
             <NavLink to="/admin/users" className={linkClass}>Users</NavLink>
             <NavLink to="/admin/mentees" className={linkClass}>Manage mentees</NavLink>
           </>

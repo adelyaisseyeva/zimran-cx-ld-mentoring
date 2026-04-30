@@ -3,14 +3,14 @@ import { useParams } from "react-router-dom";
 import { api } from "../api";
 import type { Mentee, Scorecard, Shift } from "../types";
 
-const CRITERIA_LABELS: Record<string, string> = {
-  tech_proficiency: "Tech Proficiency",
-  tone_cascades: "Tone & Cascades",
-  attention: "Attention",
-  learning_curve: "Learning Curve",
-  productivity_pace: "Productivity & Pace",
-  discipline_engagement: "Discipline & Engagement",
-};
+const CRITERIA: { key: string; label: string }[] = [
+  { key: "tech_proficiency", label: "Tech Proficiency" },
+  { key: "tone_cascades", label: "Tone & Cascades" },
+  { key: "attention", label: "Attention" },
+  { key: "learning_curve", label: "Learning Curve" },
+  { key: "productivity_pace", label: "Productivity & Pace" },
+  { key: "discipline_engagement", label: "Discipline & Engagement" },
+];
 
 export function MenteeDetailPage() {
   const { menteeId } = useParams<{ menteeId: string }>();
@@ -68,50 +68,64 @@ export function MenteeDetailPage() {
         {[1, 2, 3].map((day) => {
           const shift = shifts.find((s) => s.day_number === day);
           const sc = shift ? scorecards[shift.id] : undefined;
+          const byKey = new Map(
+            (sc?.criteria ?? []).map((c) => [c.criterion_key, c])
+          );
           return (
             <section key={day} className="border-t pt-4">
               <h2 className="mb-2 text-lg font-semibold">
                 Day {day}
-                {shift && (
+                {shift ? (
                   <span className="ml-2 text-sm text-slate-500">
-                    {shift.shift_date} · status: {sc?.status ?? "no scorecard"}
+                    {shift.shift_date} · status: {sc?.status ?? "not started"}
+                  </span>
+                ) : (
+                  <span className="ml-2 text-sm text-slate-500">
+                    no shift assigned
                   </span>
                 )}
               </h2>
-              {sc ? (
-                <div>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-slate-600">
-                        <th className="py-1">Criterion</th>
-                        <th className="py-1">Score</th>
-                        <th className="py-1">Comment</th>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-slate-600">
+                    <th className="py-1 w-1/3">Criterion</th>
+                    <th className="py-1 w-16">Score</th>
+                    <th className="py-1">Comment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CRITERIA.map(({ key, label }) => {
+                    const c = byKey.get(key);
+                    return (
+                      <tr key={key} className="border-t align-top">
+                        <td className="py-2 font-medium">{label}</td>
+                        <td className="py-2">{c?.score ?? "—"}</td>
+                        <td className="py-2 whitespace-pre-wrap">
+                          {c?.comment || (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {sc.criteria.map((c) => (
-                        <tr key={c.criterion_key} className="border-t">
-                          <td className="py-1">{CRITERIA_LABELS[c.criterion_key]}</td>
-                          <td className="py-1">{c.score ?? "—"}</td>
-                          <td className="py-1">{c.comment ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div className="mt-3">
-                    <div className="font-medium">Strengths</div>
-                    <p className="whitespace-pre-wrap">{sc.strengths || "—"}</p>
-                  </div>
-                  <div className="mt-2">
-                    <div className="font-medium">Areas for improvement</div>
-                    <p className="whitespace-pre-wrap">
-                      {sc.areas_for_improvement || "—"}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-slate-500">No scorecard for this day</div>
-              )}
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="mt-3">
+                <div className="font-medium">Strengths</div>
+                <p className="whitespace-pre-wrap text-slate-700">
+                  {sc?.strengths || (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </p>
+              </div>
+              <div className="mt-2">
+                <div className="font-medium">Areas for improvement</div>
+                <p className="whitespace-pre-wrap text-slate-700">
+                  {sc?.areas_for_improvement || (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </p>
+              </div>
             </section>
           );
         })}
