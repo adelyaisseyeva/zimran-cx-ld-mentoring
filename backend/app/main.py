@@ -1,7 +1,11 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from app.auth.routes import router as auth_router
+from app.config import get_settings
 from app.db import init_db
+from app.jobs.scheduler import start_scheduler, stop_scheduler
 from app.routers.mentees import router as mentees_router
 from app.routers.properties import router as properties_router
 from app.routers.scorecards import router as scorecards_router
@@ -11,8 +15,16 @@ from app.routers.topics import router as topics_router
 from app.routers.users import router as users_router
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if get_settings().environment != "test":
+        start_scheduler()
+    yield
+    stop_scheduler()
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Mentor Evaluation API")
+    app = FastAPI(title="Mentor Evaluation API", lifespan=lifespan)
     init_db(app)
     app.include_router(auth_router)
     app.include_router(users_router)

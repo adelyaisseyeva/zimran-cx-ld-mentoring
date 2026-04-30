@@ -1,5 +1,7 @@
 import os
 
+os.environ["ENVIRONMENT"] = "test"
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from tortoise import Tortoise, connections
