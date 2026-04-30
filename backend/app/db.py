@@ -5,6 +5,8 @@ from app.config import get_settings
 
 MODEL_MODULES = [
     "app.models.user",
+    "app.models.property",
+    "app.models.mentee",
 ]
 
 
