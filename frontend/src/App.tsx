@@ -9,10 +9,7 @@ import { ScorecardFormPage } from "./pages/ScorecardFormPage";
 import { MyShiftsPage } from "./pages/MyShiftsPage";
 import { PropertiesAdminPage } from "./pages/PropertiesAdminPage";
 import { TopicsAdminPage } from "./pages/TopicsAdminPage";
-
-function Placeholder({ name }: { name: string }) {
-  return <h1 className="text-xl font-bold">{name}</h1>;
-}
+import { UsersAdminPage } from "./pages/UsersAdminPage";
 
 export default function App() {
   return (
@@ -52,7 +49,7 @@ export default function App() {
               path="/admin/users"
               element={
                 <RequireAuth role="admin">
-                  <Placeholder name="Users" />
+                  <UsersAdminPage />
                 </RequireAuth>
               }
             />
