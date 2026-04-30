@@ -34,12 +34,13 @@ function ScoreBadge({ score }: { score: number | null }) {
   if (score == null) {
     return <span className="text-sm text-slate-400">—</span>;
   }
+  // green > 4.5, yellow 3 to 4.5, red < 3
   const color =
-    score >= 4
+    score > 4.5
       ? "bg-green-100 text-green-700"
       : score >= 3
-      ? "bg-blue-100 text-blue-700"
-      : "bg-amber-100 text-amber-700";
+      ? "bg-amber-100 text-amber-700"
+      : "bg-red-100 text-red-700";
   return (
     <span
       className={`inline-flex h-7 w-9 items-center justify-center rounded-full text-sm font-semibold ${color}`}
