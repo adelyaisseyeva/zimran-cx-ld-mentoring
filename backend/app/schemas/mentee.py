@@ -16,6 +16,7 @@ class MenteeCreate(BaseModel):
     email: EmailStr | None = None
     avatar_url: str | None = None
     mentoring_start_date: date
+    wave: int | None = None
     property_id: int
 
     @field_validator("email", mode="before")
@@ -29,6 +30,7 @@ class MenteeUpdate(BaseModel):
     email: EmailStr | None = None
     avatar_url: str | None = None
     mentoring_start_date: date | None = None
+    wave: int | None = None
     property_id: int | None = None
 
     @field_validator("email", mode="before")
@@ -43,4 +45,5 @@ class MenteeOut(BaseModel):
     email: str | None = None
     avatar_url: str | None = None
     mentoring_start_date: date
+    wave: int | None = None
     property: PropertyOut

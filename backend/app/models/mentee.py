@@ -8,6 +8,7 @@ class Mentee(Model):
     email = fields.CharField(max_length=255, null=True)
     avatar_url = fields.CharField(max_length=512, null=True)
     mentoring_start_date = fields.DateField()
+    wave = fields.IntField(null=True)
     property = fields.ForeignKeyField("models.Property", related_name="mentees")
     deleted_at = fields.DatetimeField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)

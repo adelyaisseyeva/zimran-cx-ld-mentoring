@@ -16,6 +16,7 @@ type CardData = {
 export function MenteesPage() {
   const [view, setView] = useState<View>("detail");
   const [data, setData] = useState<CardData[] | null>(null);
+  const [waveFilter, setWaveFilter] = useState<number | "all">("all");
 
   useEffect(() => {
     (async () => {
@@ -41,9 +42,23 @@ export function MenteesPage() {
 
   if (!data) return <div>Loading…</div>;
 
+  const allWaves = Array.from(
+    new Set(
+      data
+        .map((d) => d.mentee.wave)
+        .filter((w): w is number => w != null)
+    )
+  ).sort((a, b) => a - b);
+
+  const filtered =
+    waveFilter === "all"
+      ? data
+      : data.filter((d) => d.mentee.wave === waveFilter);
+  const filteredMentees = filtered.map((d) => d.mentee);
+
   return (
     <div>
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <button
           onClick={() => setView("cards")}
           className={`rounded border px-3 py-1 ${view === "cards" ? "bg-blue-600 text-white" : ""}`}
@@ -62,14 +77,27 @@ export function MenteesPage() {
         >
           Board
         </button>
+        <div className="ml-auto flex items-center gap-2">
+          <label className="text-sm text-slate-600">Wave:</label>
+          <select
+            value={waveFilter}
+            onChange={(e) =>
+              setWaveFilter(e.target.value === "all" ? "all" : Number(e.target.value))
+            }
+            className="rounded border px-2 py-1 text-sm"
+          >
+            <option value="all">All</option>
+            {allWaves.map((w) => (
+              <option key={w} value={w}>
+                Wave {w}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      {view === "cards" && <MenteesCardsView data={data} />}
-      {view === "detail" && (
-        <MenteesDetailView mentees={data.map((d) => d.mentee)} />
-      )}
-      {view === "board" && (
-        <MenteesBoardView mentees={data.map((d) => d.mentee)} />
-      )}
+      {view === "cards" && <MenteesCardsView data={filtered} />}
+      {view === "detail" && <MenteesDetailView mentees={filteredMentees} />}
+      {view === "board" && <MenteesBoardView mentees={filteredMentees} />}
     </div>
   );
 }

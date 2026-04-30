@@ -20,6 +20,7 @@ async def _to_out(m: Mentee) -> MenteeOut:
         email=m.email,
         avatar_url=m.avatar_url,
         mentoring_start_date=m.mentoring_start_date,
+        wave=m.wave,
         property=PropertyOut(id=p.id, name=p.name, is_active=p.is_active),
     )
 
@@ -63,6 +64,7 @@ async def create_mentee(body: MenteeCreate):
         email=body.email,
         avatar_url=body.avatar_url,
         mentoring_start_date=body.mentoring_start_date,
+        wave=body.wave,
         property=prop,
     )
     return await _to_out(m)
@@ -85,6 +87,8 @@ async def update_mentee(mentee_id: int, body: MenteeUpdate):
         m.avatar_url = body.avatar_url
     if body.mentoring_start_date is not None:
         m.mentoring_start_date = body.mentoring_start_date
+    if body.wave is not None:
+        m.wave = body.wave
     if body.property_id is not None:
         prop = await Property.get_or_none(id=body.property_id)
         if prop is None:

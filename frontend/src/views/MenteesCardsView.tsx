@@ -46,8 +46,13 @@ export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
               <div className="text-sm text-slate-600">{mentee.property.name}</div>
             </div>
           </div>
-          <div className="mt-3 text-xs text-slate-500">
-            Started {mentee.mentoring_start_date}
+          <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+            {mentee.wave != null && (
+              <span className="rounded bg-purple-100 px-2 py-0.5 font-medium text-purple-700">
+                Wave {mentee.wave}
+              </span>
+            )}
+            <span>Started {mentee.mentoring_start_date}</span>
           </div>
           <div className="mt-3 flex gap-2">
             {[1, 2, 3].map((day) => {

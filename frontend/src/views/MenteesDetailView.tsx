@@ -342,6 +342,12 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                 </dd>
                 <dt className="text-slate-500">Product</dt>
                 <dd className="text-slate-900">{selected.mentee!.property.name}</dd>
+                {selected.mentee!.wave != null && (
+                  <>
+                    <dt className="text-slate-500">Wave</dt>
+                    <dd className="text-slate-900">{selected.mentee!.wave}</dd>
+                  </>
+                )}
                 <dt className="text-slate-500">Status</dt>
                 <dd className="text-slate-900">{scorecard?.status ?? "not started"}</dd>
               </dl>

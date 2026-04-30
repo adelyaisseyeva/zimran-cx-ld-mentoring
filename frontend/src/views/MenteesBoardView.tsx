@@ -115,7 +115,14 @@ export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
                 key={shift.id}
                 className="rounded-lg bg-white p-4 shadow-sm transition hover:shadow-md"
               >
-                <div className="font-semibold">{mentee!.full_name}</div>
+                <div className="flex items-start justify-between">
+                  <div className="font-semibold">{mentee!.full_name}</div>
+                  {mentee!.wave != null && (
+                    <span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
+                      W{mentee!.wave}
+                    </span>
+                  )}
+                </div>
                 <div className="mt-1 text-sm text-slate-600">{mentor!.full_name}</div>
                 <div className="mt-2 flex items-center justify-between">
                   <div className="text-xs uppercase tracking-wide text-slate-500">

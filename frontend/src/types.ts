@@ -3,9 +3,10 @@ export type Property = { id: number; name: string; is_active: boolean };
 export type Mentee = {
   id: number;
   full_name: string;
-  email: string;
+  email: string | null;
   avatar_url: string | null;
   mentoring_start_date: string;
+  wave: number | null;
   property: Property;
 };
 

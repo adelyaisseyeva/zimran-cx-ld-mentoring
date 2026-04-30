@@ -14,6 +14,7 @@ export function MenteesAdminPage() {
   const [form, setForm] = useState({
     full_name: "",
     mentoring_start_date: "",
+    wave: "" as string | number,
     property_id: 0,
   });
   const [shiftForm, setShiftForm] = useState<{
@@ -50,9 +51,19 @@ export function MenteesAdminPage() {
       setMenteeError("Pick a product");
       return;
     }
+    if (form.wave === "" || Number(form.wave) <= 0) {
+      setMenteeError("Pick a wave number");
+      return;
+    }
+    const payload = {
+      full_name: form.full_name,
+      mentoring_start_date: form.mentoring_start_date,
+      wave: Number(form.wave),
+      property_id: form.property_id,
+    };
     try {
-      await api("/mentees", { method: "POST", body: JSON.stringify(form) });
-      setForm({ full_name: "", mentoring_start_date: "", property_id: 0 });
+      await api("/mentees", { method: "POST", body: JSON.stringify(payload) });
+      setForm({ full_name: "", mentoring_start_date: "", wave: "", property_id: 0 });
       await load();
     } catch (err) {
       const e = err as { status: number; details?: { detail?: unknown } };
@@ -126,6 +137,15 @@ export function MenteesAdminPage() {
             onChange={(e) => setForm({ ...form, mentoring_start_date: e.target.value })}
             className="rounded border px-3 py-2"
           />
+          <input
+            type="number"
+            min={1}
+            required
+            placeholder="Wave #"
+            value={form.wave}
+            onChange={(e) => setForm({ ...form, wave: e.target.value })}
+            className="rounded border px-3 py-2"
+          />
           <select
             required
             value={form.property_id}
@@ -156,7 +176,9 @@ export function MenteesAdminPage() {
                 <span>
                   <span className="font-medium">{m.full_name}</span>
                   <span className="ml-2 text-slate-500">
-                    {m.property.name} · started {m.mentoring_start_date}
+                    {m.property.name}
+                    {m.wave != null && <> · Wave {m.wave}</>} · started{" "}
+                    {m.mentoring_start_date}
                   </span>
                 </span>
               </li>
