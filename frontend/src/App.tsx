@@ -10,6 +10,7 @@ import { MyShiftsPage } from "./pages/MyShiftsPage";
 import { PropertiesAdminPage } from "./pages/PropertiesAdminPage";
 import { TopicsAdminPage } from "./pages/TopicsAdminPage";
 import { UsersAdminPage } from "./pages/UsersAdminPage";
+import { MenteesAdminPage } from "./pages/MenteesAdminPage";
 
 export default function App() {
   return (
@@ -50,6 +51,14 @@ export default function App() {
               element={
                 <RequireAuth role="admin">
                   <UsersAdminPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/mentees"
+              element={
+                <RequireAuth role="admin">
+                  <MenteesAdminPage />
                 </RequireAuth>
               }
             />
