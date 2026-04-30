@@ -13,14 +13,130 @@ type TopicResponse = {
   reason: string | null;
 };
 
-const CRITERIA: { key: string; label: string }[] = [
-  { key: "tech_proficiency", label: "Tech" },
-  { key: "tone_cascades", label: "Tone" },
-  { key: "attention", label: "Attention" },
-  { key: "learning_curve", label: "Learning Curve" },
-  { key: "productivity_pace", label: "Productivity & Pace" },
-  { key: "discipline_engagement", label: "Discipline & Engagement" },
+type CriterionInfo = {
+  key: string;
+  label: string;
+  sublabel: string;
+  description: string;
+  markers: { score: 1 | 3 | 5; text: string }[];
+};
+
+const CRITERIA: CriterionInfo[] = [
+  {
+    key: "tech_proficiency",
+    label: "Tech Proficiency",
+    sublabel: "KB, Flows, Background check",
+    description:
+      "Правильное использование инструментов и выбор нужного процесса (Refund, Unsub и т.д.).",
+    markers: [
+      { score: 1, text: "Путает флоу; не делает BG check; не ищет в KB." },
+      { score: 3, text: "Знает базу, но иногда путает системы или шаги." },
+      { score: 5, text: "Верный выбор флоу; полный BG check; уверенно юзает KB." },
+    ],
+  },
+  {
+    key: "tone_cascades",
+    label: "Tone & Cascades",
+    sublabel: "Blending, Empathy, Grammar",
+    description:
+      "Качество текста, умение грамотно сочетать каскады и проявлять эмпатию.",
+    markers: [
+      { score: 1, text: "Ошибки в каскадах; сухой текст; нет эмпатии." },
+      { score: 3, text: "Copy-Paste без адаптации; эмпатия слабая." },
+      { score: 5, text: "Мастерский blending каскадов; текст живой и грамотный." },
+    ],
+  },
+  {
+    key: "attention",
+    label: "Attention",
+    sublabel: "Property, Details, Safety",
+    description:
+      "Зоркость агента: правильное определение продукта (Property) и всех деталей кейса.",
+    markers: [
+      { score: 1, text: "Путает Property; не замечает очевидных несостыковок." },
+      { score: 3, text: "Видит суть, но упускает нюансы кейса без подсказки." },
+      {
+        score: 5,
+        text: "Предельно внимателен: всегда верно определяет Property и детали.",
+      },
+    ],
+  },
+  {
+    key: "learning_curve",
+    label: "Learning Curve",
+    sublabel: "No Recidivism, Feedback",
+    description:
+      "Скорость обучения и способность не повторять старые ошибки после фидбэка.",
+    markers: [
+      { score: 1, text: "Рецидивы 3+ раза; игнорирует фидбэк ментора." },
+      { score: 3, text: "Исправляет ошибку сейчас, но может повторить её снова." },
+      { score: 5, text: "Принимает фидбэк сразу; нет повторов старых ошибок." },
+    ],
+  },
+  {
+    key: "productivity_pace",
+    label: "Productivity & Pace",
+    sublabel: "Handling time, Slack",
+    description:
+      "Скорость обработки очереди и быстрота реакции на сообщения в Slack.",
+    markers: [
+      { score: 1, text: "1 тикет в час; «зависает»; игнорирует Slack." },
+      { score: 3, text: "Темп чуть ниже среднего из-за частых перепроверок себя." },
+      { score: 5, text: "Нормальный рабочий темп; быстро отвечает в Slack." },
+    ],
+  },
+  {
+    key: "discipline_engagement",
+    label: "Discipline & Engagement",
+    sublabel: "Break Protocol, Engagement",
+    description: "Соблюдение правил команды и активность на тренингах/в чате.",
+    markers: [
+      {
+        score: 1,
+        text:
+          "Нарушает Break Protocol; пассивен; не пишет в чат, не подключился на синки.",
+      },
+      {
+        score: 3,
+        text:
+          "Иногда забывает писать в чат (Out/Back); вовлечен средне, опоздывает на синки.",
+      },
+      {
+        score: 5,
+        text:
+          "Четкий Break Protocol; проактивен на тренингах и в чате, своевременное подключение к синкам.",
+      },
+    ],
+  },
 ];
+
+function CriterionInfoTooltip({ info }: { info: CriterionInfo }) {
+  return (
+    <span className="group relative inline-flex items-center">
+      <span
+        aria-label="Info"
+        className="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 text-[10px] font-semibold text-slate-500"
+      >
+        i
+      </span>
+      <span className="pointer-events-none invisible absolute left-5 top-0 z-20 w-80 -translate-y-1/3 rounded-lg bg-slate-900 p-3 text-xs text-white shadow-xl opacity-0 transition group-hover:visible group-hover:opacity-100">
+        <span className="block font-semibold">{info.label}</span>
+        <span className="mt-0.5 block text-slate-400">{info.sublabel}</span>
+        <span className="mt-2 block leading-relaxed">{info.description}</span>
+        <span className="mt-2 block space-y-1">
+          {info.markers.map((m) => (
+            <span key={m.score} className="block">
+              <span className="mr-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-700 text-[10px] font-bold">
+                {m.score}
+              </span>
+              {m.text}
+            </span>
+          ))}
+        </span>
+      </span>
+    </span>
+  );
+}
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
@@ -232,23 +348,25 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
             </header>
 
             <div className="space-y-5 border-t pt-5">
-              {CRITERIA.map(({ key, label }) => {
-                const c = criteriaByKey.get(key);
+              {CRITERIA.map((info) => {
+                const c = criteriaByKey.get(info.key);
                 return (
                   <div
-                    key={key}
-                    className="grid grid-cols-[140px_1fr] items-start gap-4 rounded-lg border bg-slate-50 p-4"
+                    key={info.key}
+                    className="grid grid-cols-[160px_1fr] items-start gap-4 rounded-lg border bg-slate-50 p-4"
                   >
                     <div>
-                      <div className="mb-1 text-sm font-medium text-slate-700">
-                        {label}
+                      <div className="mb-0.5 flex items-center text-sm font-medium text-slate-700">
+                        {info.label}
+                        <CriterionInfoTooltip info={info} />
                       </div>
+                      <div className="mb-2 text-xs text-slate-500">{info.sublabel}</div>
                       <div className="mb-1 text-xs text-slate-500">Score</div>
                       <select
                         disabled={!canEdit}
                         value={c?.score ?? ""}
                         onChange={(e) =>
-                          updateCriterion(key, {
+                          updateCriterion(info.key, {
                             score: e.target.value === "" ? null : Number(e.target.value),
                           })
                         }
@@ -268,7 +386,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                         disabled={!canEdit}
                         value={c?.comment ?? ""}
                         onChange={(e) =>
-                          updateCriterion(key, { comment: e.target.value })
+                          updateCriterion(info.key, { comment: e.target.value })
                         }
                         placeholder={canEdit ? "Add a note…" : "—"}
                         className="min-h-[64px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
