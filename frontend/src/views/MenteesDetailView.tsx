@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { useAuth } from "../auth/AuthContext";
+import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import type { Mentee, Scorecard, Shift } from "../types";
 
 type AdminUser = { id: number; full_name: string; role: "mentor" | "admin" };
@@ -13,26 +15,19 @@ const CRITERIA: { key: string; label: string }[] = [
   { key: "discipline_engagement", label: "Discipline & Engagement" },
 ];
 
-function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-1 text-sm text-slate-500">{label}</div>
-      <div className="rounded bg-slate-100 px-3 py-2 text-slate-900">{children}</div>
-    </div>
-  );
-}
-
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
   return `${Number(m)}/${Number(d)}/${y}`;
 }
 
 export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
+  const { user } = useAuth();
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [mentors, setMentors] = useState<AdminUser[]>([]);
   const [selectedShiftId, setSelectedShiftId] = useState<number | null>(null);
   const [scorecard, setScorecard] = useState<Scorecard | null>(null);
   const [search, setSearch] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -87,6 +82,45 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
     (scorecard?.criteria ?? []).map((c) => [c.criterion_key, c])
   );
 
+  const canEdit =
+    !!selected &&
+    !!user &&
+    user.role === "mentor" &&
+    selected.shift.mentor_id === user.id &&
+    scorecard?.status !== "locked";
+
+  const debouncedSave = useDebouncedCallback(async (patch: object) => {
+    if (!selectedShiftId) return;
+    setSaving(true);
+    try {
+      const updated = await api<Scorecard>(`/scorecards/by-shift/${selectedShiftId}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      setScorecard(updated);
+    } finally {
+      setSaving(false);
+    }
+  }, 600);
+
+  const updateCriterion = (key: string, patch: { score?: number | null; comment?: string }) => {
+    if (!scorecard) return;
+    const next = scorecard.criteria.map((c) =>
+      c.criterion_key === key ? { ...c, ...patch } : c
+    );
+    setScorecard({ ...scorecard, criteria: next });
+    debouncedSave({ criteria: [{ criterion_key: key, ...patch }] });
+  };
+
+  const updateField = (
+    field: "strengths" | "areas_for_improvement",
+    value: string
+  ) => {
+    if (!scorecard) return;
+    setScorecard({ ...scorecard, [field]: value });
+    debouncedSave({ [field]: value });
+  };
+
   return (
     <div className="grid grid-cols-[280px_1fr] gap-0 overflow-hidden rounded-lg bg-white shadow">
       <aside className="border-r p-4">
@@ -127,9 +161,16 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
         {!selected ? (
           <div className="text-slate-500">Select a row to see details</div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <header>
-              <h1 className="text-3xl font-bold">{selected.mentee!.full_name}</h1>
+              <div className="flex items-baseline justify-between">
+                <h1 className="text-3xl font-bold">{selected.mentee!.full_name}</h1>
+                {canEdit && (
+                  <span className="text-xs text-slate-500">
+                    {saving ? "Saving…" : "Auto-saved"}
+                  </span>
+                )}
+              </div>
               <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
                 <dt className="text-slate-500">Mentor</dt>
                 <dd className="text-slate-900">{selected.mentor!.full_name}</dd>
@@ -146,38 +187,80 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
               </dl>
             </header>
 
-            <div className="border-t pt-5">
+            <div className="space-y-5 border-t pt-5">
               {CRITERIA.map(({ key, label }) => {
                 const c = criteriaByKey.get(key);
                 return (
-                  <div key={key} className="mb-4 space-y-3">
-                    <FieldRow label={`${label} Score`}>
-                      {c?.score != null ? (
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-sm font-medium text-blue-700">
-                          {c.score}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </FieldRow>
-                    <FieldRow label={`${label} Note`}>
-                      {c?.comment || <span className="text-slate-400">—</span>}
-                    </FieldRow>
+                  <div
+                    key={key}
+                    className="grid grid-cols-[140px_1fr] items-start gap-4 rounded-lg border bg-slate-50 p-4"
+                  >
+                    <div>
+                      <div className="mb-1 text-sm font-medium text-slate-700">
+                        {label}
+                      </div>
+                      <div className="mb-1 text-xs text-slate-500">Score</div>
+                      <select
+                        disabled={!canEdit}
+                        value={c?.score ?? ""}
+                        onChange={(e) =>
+                          updateCriterion(key, {
+                            score: e.target.value === "" ? null : Number(e.target.value),
+                          })
+                        }
+                        className="w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                      >
+                        <option value="">—</option>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs text-slate-500">Note</div>
+                      <textarea
+                        disabled={!canEdit}
+                        value={c?.comment ?? ""}
+                        onChange={(e) =>
+                          updateCriterion(key, { comment: e.target.value })
+                        }
+                        placeholder={canEdit ? "Add a note…" : "—"}
+                        className="min-h-[64px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                      />
+                    </div>
                   </div>
                 );
               })}
 
-              <FieldRow label="Strengths">
-                {scorecard?.strengths || (
-                  <span className="text-slate-400">—</span>
-                )}
-              </FieldRow>
-              <div className="mt-3">
-                <FieldRow label="Areas for improvement">
-                  {scorecard?.areas_for_improvement || (
-                    <span className="text-slate-400">—</span>
-                  )}
-                </FieldRow>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="rounded-lg border bg-slate-50 p-4">
+                  <div className="mb-1 text-sm font-medium text-slate-700">
+                    Strengths
+                  </div>
+                  <textarea
+                    disabled={!canEdit}
+                    value={scorecard?.strengths ?? ""}
+                    onChange={(e) => updateField("strengths", e.target.value)}
+                    placeholder={canEdit ? "What did they do well…" : "—"}
+                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                  />
+                </div>
+                <div className="rounded-lg border bg-slate-50 p-4">
+                  <div className="mb-1 text-sm font-medium text-slate-700">
+                    Areas for improvement
+                  </div>
+                  <textarea
+                    disabled={!canEdit}
+                    value={scorecard?.areas_for_improvement ?? ""}
+                    onChange={(e) =>
+                      updateField("areas_for_improvement", e.target.value)
+                    }
+                    placeholder={canEdit ? "What to work on…" : "—"}
+                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                  />
+                </div>
               </div>
             </div>
           </div>
