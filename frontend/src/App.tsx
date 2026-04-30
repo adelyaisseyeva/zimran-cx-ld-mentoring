@@ -7,6 +7,7 @@ import { MenteesPage } from "./pages/MenteesPage";
 import { MenteeDetailPage } from "./pages/MenteeDetailPage";
 import { ScorecardFormPage } from "./pages/ScorecardFormPage";
 import { MyShiftsPage } from "./pages/MyShiftsPage";
+import { PropertiesAdminPage } from "./pages/PropertiesAdminPage";
 
 function Placeholder({ name }: { name: string }) {
   return <h1 className="text-xl font-bold">{name}</h1>;
@@ -34,7 +35,7 @@ export default function App() {
               path="/admin/properties"
               element={
                 <RequireAuth role="admin">
-                  <Placeholder name="Properties" />
+                  <PropertiesAdminPage />
                 </RequireAuth>
               }
             />
