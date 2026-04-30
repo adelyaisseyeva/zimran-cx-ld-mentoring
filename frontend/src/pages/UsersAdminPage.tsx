@@ -11,6 +11,7 @@ type AdminUser = {
 
 export function UsersAdminPage() {
   const [items, setItems] = useState<AdminUser[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -29,17 +30,33 @@ export function UsersAdminPage() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api("/users", { method: "POST", body: JSON.stringify(form) });
-    setForm({ email: "", password: "", full_name: "", role: "mentor" });
-    await load();
+    setError(null);
+    try {
+      await api("/users", { method: "POST", body: JSON.stringify(form) });
+      setForm({ email: "", password: "", full_name: "", role: "mentor" });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setError(
+        e.status === 409
+          ? "A user with that email already exists."
+          : `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
   };
 
   const toggle = async (u: AdminUser) => {
-    await api(`/users/${u.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ is_active: !u.is_active }),
-    });
-    await load();
+    setError(null);
+    try {
+      await api(`/users/${u.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !u.is_active }),
+      });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setError(`Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`);
+    }
   };
 
   return (
@@ -79,6 +96,11 @@ export function UsersAdminPage() {
           <option value="mentor">Mentor</option>
           <option value="admin">Admin</option>
         </select>
+        {error && (
+          <div className="col-span-2 rounded bg-red-50 p-2 text-sm text-red-700">
+            {error}
+          </div>
+        )}
         <button className="col-span-2 rounded bg-blue-600 px-4 py-2 text-white">
           Create user
         </button>

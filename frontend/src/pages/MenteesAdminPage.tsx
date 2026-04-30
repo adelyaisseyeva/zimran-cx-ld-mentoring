@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { Mentee, Property } from "../types";
+import type { Mentee, Property, Shift } from "../types";
 
 type AdminUser = { id: number; full_name: string; role: "mentor" | "admin" };
 
 export function MenteesAdminPage() {
   const [mentees, setMentees] = useState<Mentee[]>([]);
+  const [shifts, setShifts] = useState<Shift[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [mentors, setMentors] = useState<AdminUser[]>([]);
   const [menteeError, setMenteeError] = useState<string | null>(null);
@@ -24,9 +25,11 @@ export function MenteesAdminPage() {
 
   const load = async () => {
     const m = await api<{ items: Mentee[] }>("/mentees");
+    const s = await api<{ items: Shift[] }>("/shifts");
     const p = await api<{ items: Property[] }>("/properties");
     const u = await api<{ items: AdminUser[] }>("/users");
     setMentees(m.items);
+    setShifts(s.items);
     setProperties(p.items.filter((x) => x.is_active));
     setMentors(u.items.filter((x) => x.role === "mentor"));
   };
@@ -63,13 +66,15 @@ export function MenteesAdminPage() {
     }
     try {
       await api("/shifts", { method: "POST", body: JSON.stringify(shiftForm) });
-      setShiftForm({ ...shiftForm, shift_date: "" });
+      setShiftForm({ mentee_id: 0, day_number: 1, shift_date: "", mentor_id: 0 });
       await load();
     } catch (err) {
       const e = err as { status: number; details?: { detail?: unknown } };
-      setShiftError(
-        `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
-      );
+      const msg =
+        e.status === 409
+          ? "This mentee already has a shift for that day."
+          : `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`;
+      setShiftError(msg);
     }
   };
 
@@ -191,6 +196,38 @@ export function MenteesAdminPage() {
             Create shift
           </button>
         </form>
+
+        {shifts.length > 0 && (
+          <div className="mt-6">
+            <h3 className="mb-2 text-sm font-semibold text-slate-600">
+              Existing shifts
+            </h3>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-slate-500">
+                  <th className="py-1">Mentee</th>
+                  <th className="py-1">Day</th>
+                  <th className="py-1">Date</th>
+                  <th className="py-1">Mentor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shifts.map((s) => {
+                  const mentee = mentees.find((m) => m.id === s.mentee_id);
+                  const mentor = mentors.find((m) => m.id === s.mentor_id);
+                  return (
+                    <tr key={s.id} className="border-t">
+                      <td className="py-1">{mentee?.full_name ?? `#${s.mentee_id}`}</td>
+                      <td className="py-1">Day {s.day_number}</td>
+                      <td className="py-1">{s.shift_date}</td>
+                      <td className="py-1">{mentor?.full_name ?? `#${s.mentor_id}`}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );

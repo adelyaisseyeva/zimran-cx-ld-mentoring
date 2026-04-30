@@ -5,6 +5,7 @@ import type { Property } from "../types";
 export function PropertiesAdminPage() {
   const [items, setItems] = useState<Property[]>([]);
   const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     const r = await api<{ items: Property[] }>("/properties");
@@ -17,18 +18,34 @@ export function PropertiesAdminPage() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (!name.trim()) return;
-    await api("/properties", { method: "POST", body: JSON.stringify({ name }) });
-    setName("");
-    await load();
+    try {
+      await api("/properties", { method: "POST", body: JSON.stringify({ name }) });
+      setName("");
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setError(
+        e.status === 409
+          ? "A product with that name already exists."
+          : `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
   };
 
   const toggle = async (p: Property) => {
-    await api(`/properties/${p.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ is_active: !p.is_active }),
-    });
-    await load();
+    setError(null);
+    try {
+      await api(`/properties/${p.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !p.is_active }),
+      });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setError(`Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`);
+    }
   };
 
   return (
@@ -43,6 +60,9 @@ export function PropertiesAdminPage() {
         />
         <button className="rounded bg-blue-600 px-4 py-2 text-white">Add</button>
       </form>
+      {error && (
+        <div className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</div>
+      )}
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-slate-600">

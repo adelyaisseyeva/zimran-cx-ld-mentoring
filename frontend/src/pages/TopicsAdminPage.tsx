@@ -13,6 +13,7 @@ export function TopicsAdminPage() {
   const [day, setDay] = useState<1 | 2 | 3>(1);
   const [items, setItems] = useState<Topic[]>([]);
   const [label, setLabel] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     const r = await api<{ items: Topic[] }>(`/topics?day_number=${day}`);
@@ -25,19 +26,31 @@ export function TopicsAdminPage() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (!label.trim()) return;
     const order = items.length + 1;
-    await api("/topics", {
-      method: "POST",
-      body: JSON.stringify({ day_number: day, label, display_order: order }),
-    });
-    setLabel("");
-    await load();
+    try {
+      await api("/topics", {
+        method: "POST",
+        body: JSON.stringify({ day_number: day, label, display_order: order }),
+      });
+      setLabel("");
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setError(`Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`);
+    }
   };
 
   const update = async (t: Topic, patch: Partial<Topic>) => {
-    await api(`/topics/${t.id}`, { method: "PATCH", body: JSON.stringify(patch) });
-    await load();
+    setError(null);
+    try {
+      await api(`/topics/${t.id}`, { method: "PATCH", body: JSON.stringify(patch) });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setError(`Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`);
+    }
   };
 
   return (
@@ -63,6 +76,9 @@ export function TopicsAdminPage() {
         />
         <button className="rounded bg-blue-600 px-4 py-2 text-white">Add</button>
       </form>
+      {error && (
+        <div className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</div>
+      )}
       <ul className="space-y-2">
         {items.map((t) => (
           <li key={t.id} className="flex items-center gap-2 border-b py-2">
