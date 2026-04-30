@@ -7,6 +7,7 @@ MODEL_MODULES = [
     "app.models.user",
     "app.models.property",
     "app.models.mentee",
+    "app.models.shift",
 ]
 
 
