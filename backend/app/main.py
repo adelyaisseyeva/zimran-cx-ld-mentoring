@@ -7,6 +7,7 @@ from app.config import get_settings
 from app.db import init_db
 from app.jobs.scheduler import start_scheduler, stop_scheduler
 from app.routers.mentees import router as mentees_router
+from app.routers.notifications import router as notifications_router
 from app.routers.properties import router as properties_router
 from app.routers.scorecards import router as scorecards_router
 from app.routers.shifts import router as shifts_router
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
     app.include_router(shifts_router)
     app.include_router(scorecards_router)
     app.include_router(topic_responses_router)
+    app.include_router(notifications_router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
