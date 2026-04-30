@@ -6,3 +6,17 @@ body {
   @apply bg-slate-50 text-slate-900;
   font-family: system-ui, -apple-system, sans-serif;
 }
+
+@media print {
+  aside,
+  nav,
+  button {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  body {
+    background: white !important;
+  }
+}
