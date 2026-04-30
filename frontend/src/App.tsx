@@ -3,6 +3,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
 import { LoginPage } from "./pages/LoginPage";
+import { MenteesPage } from "./pages/MenteesPage";
 
 function Placeholder({ name }: { name: string }) {
   return <h1 className="text-xl font-bold">{name}</h1>;
@@ -22,7 +23,7 @@ export default function App() {
             }
           >
             <Route index element={<Navigate to="/mentees" replace />} />
-            <Route path="/mentees" element={<Placeholder name="Mentees" />} />
+            <Route path="/mentees" element={<MenteesPage />} />
             <Route path="/my-shifts" element={<Placeholder name="My shifts" />} />
             <Route
               path="/admin/properties"
