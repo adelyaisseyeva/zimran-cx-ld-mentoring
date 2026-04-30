@@ -8,6 +8,7 @@ MODEL_MODULES = [
     "app.models.property",
     "app.models.mentee",
     "app.models.shift",
+    "app.models.scorecard",
 ]
 
 
