@@ -10,6 +10,7 @@ MODEL_MODULES = [
     "app.models.shift",
     "app.models.scorecard",
     "app.models.topic",
+    "app.models.notification",
 ]
 
 
