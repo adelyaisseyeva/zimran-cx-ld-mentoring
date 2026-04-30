@@ -33,12 +33,12 @@ export function PropertiesAdminPage() {
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
-      <h1 className="mb-4 text-xl font-bold">Properties</h1>
+      <h1 className="mb-4 text-xl font-bold">Products</h1>
       <form onSubmit={create} className="mb-4 flex gap-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="New property name"
+          placeholder="New product name"
           className="flex-1 rounded border px-3 py-2"
         />
         <button className="rounded bg-blue-600 px-4 py-2 text-white">Add</button>

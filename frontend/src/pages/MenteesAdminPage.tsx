@@ -8,9 +8,10 @@ export function MenteesAdminPage() {
   const [mentees, setMentees] = useState<Mentee[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [mentors, setMentors] = useState<AdminUser[]>([]);
+  const [menteeError, setMenteeError] = useState<string | null>(null);
+  const [shiftError, setShiftError] = useState<string | null>(null);
   const [form, setForm] = useState({
     full_name: "",
-    email: "",
     mentoring_start_date: "",
     property_id: 0,
   });
@@ -36,15 +37,40 @@ export function MenteesAdminPage() {
 
   const createMentee = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api("/mentees", { method: "POST", body: JSON.stringify(form) });
-    setForm({ full_name: "", email: "", mentoring_start_date: "", property_id: 0 });
-    await load();
+    setMenteeError(null);
+    if (!form.property_id) {
+      setMenteeError("Pick a product");
+      return;
+    }
+    try {
+      await api("/mentees", { method: "POST", body: JSON.stringify(form) });
+      setForm({ full_name: "", mentoring_start_date: "", property_id: 0 });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setMenteeError(
+        `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
   };
 
   const createShift = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api("/shifts", { method: "POST", body: JSON.stringify(shiftForm) });
-    setShiftForm({ ...shiftForm, shift_date: "" });
+    setShiftError(null);
+    if (!shiftForm.mentee_id || !shiftForm.mentor_id) {
+      setShiftError("Pick a mentee and a mentor");
+      return;
+    }
+    try {
+      await api("/shifts", { method: "POST", body: JSON.stringify(shiftForm) });
+      setShiftForm({ ...shiftForm, shift_date: "" });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setShiftError(
+        `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
   };
 
   return (
@@ -60,14 +86,6 @@ export function MenteesAdminPage() {
             className="rounded border px-3 py-2"
           />
           <input
-            placeholder="Email"
-            type="email"
-            required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="rounded border px-3 py-2"
-          />
-          <input
             type="date"
             required
             value={form.mentoring_start_date}
@@ -78,19 +96,39 @@ export function MenteesAdminPage() {
             required
             value={form.property_id}
             onChange={(e) => setForm({ ...form, property_id: Number(e.target.value) })}
-            className="rounded border px-3 py-2"
+            className="col-span-2 rounded border px-3 py-2"
           >
-            <option value="">Property…</option>
+            <option value="">Product…</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
           </select>
+          {menteeError && (
+            <div className="col-span-2 rounded bg-red-50 p-2 text-sm text-red-700">
+              {menteeError}
+            </div>
+          )}
           <button className="col-span-2 rounded bg-blue-600 px-4 py-2 text-white">
             Add mentee
           </button>
         </form>
+
+        {mentees.length > 0 && (
+          <ul className="mt-4 divide-y text-sm">
+            {mentees.map((m) => (
+              <li key={m.id} className="flex justify-between py-2">
+                <span>
+                  <span className="font-medium">{m.full_name}</span>
+                  <span className="ml-2 text-slate-500">
+                    {m.property.name} · started {m.mentoring_start_date}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-lg bg-white p-6 shadow">
@@ -144,6 +182,11 @@ export function MenteesAdminPage() {
               </option>
             ))}
           </select>
+          {shiftError && (
+            <div className="col-span-4 rounded bg-red-50 p-2 text-sm text-red-700">
+              {shiftError}
+            </div>
+          )}
           <button className="col-span-4 rounded bg-blue-600 px-4 py-2 text-white">
             Create shift
           </button>

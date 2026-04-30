@@ -1,16 +1,27 @@
 from datetime import date
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 
 from app.schemas.property import PropertyOut
 
 
+def _empty_to_none(v):
+    if v == "" or v is None:
+        return None
+    return v
+
+
 class MenteeCreate(BaseModel):
     full_name: str
-    email: EmailStr
+    email: EmailStr | None = None
     avatar_url: str | None = None
     mentoring_start_date: date
     property_id: int
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def empty_email_to_none(cls, v):
+        return _empty_to_none(v)
 
 
 class MenteeUpdate(BaseModel):
@@ -20,11 +31,16 @@ class MenteeUpdate(BaseModel):
     mentoring_start_date: date | None = None
     property_id: int | None = None
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def empty_email_to_none(cls, v):
+        return _empty_to_none(v)
+
 
 class MenteeOut(BaseModel):
     id: int
     full_name: str
-    email: str
+    email: str | None = None
     avatar_url: str | None = None
     mentoring_start_date: date
     property: PropertyOut

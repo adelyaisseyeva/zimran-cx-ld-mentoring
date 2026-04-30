@@ -17,7 +17,7 @@ export function Sidebar() {
         )}
         {user.role === "admin" && (
           <>
-            <NavLink to="/admin/properties" className={linkClass}>Properties</NavLink>
+            <NavLink to="/admin/properties" className={linkClass}>Products</NavLink>
             <NavLink to="/admin/topics" className={linkClass}>Topics</NavLink>
             <NavLink to="/admin/users" className={linkClass}>Users</NavLink>
             <NavLink to="/admin/mentees" className={linkClass}>Manage mentees</NavLink>

@@ -35,7 +35,7 @@ export function MyShiftsPage() {
             <th className="py-2">Date</th>
             <th className="py-2">Day</th>
             <th className="py-2">Mentee</th>
-            <th className="py-2">Property</th>
+            <th className="py-2">Product</th>
             <th className="py-2"></th>
           </tr>
         </thead>

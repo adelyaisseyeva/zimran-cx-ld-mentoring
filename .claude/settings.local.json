@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(.venv/bin/pytest tests/test_health.py -v)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(brew install *)",
+      "Bash(brew services *)",
+      "Bash(createdb mentors *)",
+      "Bash(createdb mentors_test)",
+      "Bash(/opt/homebrew/opt/postgresql@16/bin/psql -d mentors -c \"SELECT 1;\")",
+      "Bash(export PATH=\"/opt/homebrew/opt/postgresql@16/bin:$PATH\")",
+      "Bash(psql -d postgres -c \"CREATE USER mentors WITH SUPERUSER PASSWORD 'mentors';\")",
+      "Bash(psql -d postgres -c \"ALTER DATABASE mentors OWNER TO mentors; ALTER DATABASE mentors_test OWNER TO mentors;\")",
+      "Bash(PGPASSWORD=mentors psql -h localhost -U mentors -d mentors_test -c \"SELECT current_user, current_database\\(\\);\")",
+      "Bash(npm --version)",
+      "Bash(npm install *)",
+      "Bash(npx tailwindcss *)",
+      "Bash(npm run *)",
+      "Bash(git init *)",
+      "Bash(curl -s http://localhost:5173)",
+      "Bash(kill %1)",
+      "Bash(curl -s http://localhost:8000/api/health)",
+      "Bash(curl -i -X POST http://localhost:8000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@example.com\",\"password\":\"changeme\"}')"
+    ]
+  }
+}
