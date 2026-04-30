@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import { api } from "../api";
+import type { Mentee, Scorecard, Shift } from "../types";
+
+type AdminUser = { id: number; full_name: string; role: "mentor" | "admin" };
+
+type Column = "not_started" | "in_progress" | "done";
+
+const COLUMN_LABELS: Record<Column, string> = {
+  not_started: "Not started",
+  in_progress: "In progress",
+  done: "Done",
+};
+
+function classify(scorecard: Scorecard | undefined): Column {
+  if (!scorecard) return "not_started";
+  if (scorecard.status === "locked") return "done";
+  const filled = scorecard.criteria.filter((c) => c.score != null).length;
+  if (scorecard.status === "submitted" || filled > 0) return "in_progress";
+  return "not_started";
+}
+
+function overallScore(scorecard: Scorecard | undefined): number | null {
+  if (!scorecard) return null;
+  const scores = scorecard.criteria
+    .map((c) => c.score)
+    .filter((s): s is number => s != null);
+  if (scores.length === 0) return null;
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  return Math.round(avg * 10) / 10;
+}
+
+function ScoreBadge({ score }: { score: number | null }) {
+  if (score == null) {
+    return <span className="text-sm text-slate-400">—</span>;
+  }
+  const color =
+    score >= 4
+      ? "bg-green-100 text-green-700"
+      : score >= 3
+      ? "bg-blue-100 text-blue-700"
+      : "bg-amber-100 text-amber-700";
+  return (
+    <span
+      className={`inline-flex h-7 w-9 items-center justify-center rounded-full text-sm font-semibold ${color}`}
+    >
+      {score}
+    </span>
+  );
+}
+
+export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
+  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [mentors, setMentors] = useState<AdminUser[]>([]);
+  const [scorecards, setScorecards] = useState<Record<number, Scorecard | undefined>>({});
+
+  useEffect(() => {
+    (async () => {
+      const s = await api<{ items: Shift[] }>("/shifts");
+      const u = await api<{ items: AdminUser[] }>("/users");
+      setShifts(s.items);
+      setMentors(u.items);
+      const scs: Record<number, Scorecard | undefined> = {};
+      for (const sh of s.items) {
+        try {
+          scs[sh.id] = await api<Scorecard>(`/scorecards/by-shift/${sh.id}`);
+        } catch {
+          scs[sh.id] = undefined;
+        }
+      }
+      setScorecards(scs);
+    })();
+  }, []);
+
+  const menteeById = new Map(mentees.map((m) => [m.id, m]));
+  const mentorById = new Map(mentors.map((u) => [u.id, u]));
+
+  const cards = shifts
+    .map((s) => ({
+      shift: s,
+      mentee: menteeById.get(s.mentee_id),
+      mentor: mentorById.get(s.mentor_id),
+      scorecard: scorecards[s.id],
+    }))
+    .filter((c) => c.mentee && c.mentor);
+
+  const grouped: Record<Column, typeof cards> = {
+    not_started: [],
+    in_progress: [],
+    done: [],
+  };
+  for (const c of cards) {
+    grouped[classify(c.scorecard)].push(c);
+  }
+
+  const columns: Column[] = ["not_started", "in_progress", "done"];
+
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {columns.map((col) => (
+        <div key={col} className="rounded-lg bg-slate-100 p-3">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h3 className="font-semibold text-slate-700">{COLUMN_LABELS[col]}</h3>
+            <span className="text-sm text-slate-500">{grouped[col].length}</span>
+          </div>
+          <div className="space-y-2">
+            {grouped[col].length === 0 && (
+              <div className="rounded bg-white/50 p-3 text-center text-sm text-slate-400">
+                Empty
+              </div>
+            )}
+            {grouped[col].map(({ shift, mentee, mentor, scorecard }) => (
+              <div
+                key={shift.id}
+                className="rounded-lg bg-white p-4 shadow-sm transition hover:shadow-md"
+              >
+                <div className="font-semibold">{mentee!.full_name}</div>
+                <div className="mt-1 text-sm text-slate-600">{mentor!.full_name}</div>
+                <div className="mt-2 flex items-center justify-between">
+                  <div className="text-xs uppercase tracking-wide text-slate-500">
+                    Day {shift.day_number}
+                  </div>
+                  <ScoreBadge score={overallScore(scorecard)} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
