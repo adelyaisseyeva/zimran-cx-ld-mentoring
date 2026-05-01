@@ -15,6 +15,7 @@ def _to_out(t: Topic) -> TopicOut:
         label=t.label,
         display_order=t.display_order,
         is_active=t.is_active,
+        example=t.example,
     )
 
 
@@ -38,7 +39,10 @@ async def create_topic(body: TopicCreate):
     if body.day_number not in (1, 2, 3):
         raise HTTPException(status_code=400, detail="day_number must be 1, 2, or 3")
     t = await Topic.create(
-        day_number=body.day_number, label=body.label, display_order=body.display_order
+        day_number=body.day_number,
+        label=body.label,
+        display_order=body.display_order,
+        example=body.example,
     )
     return _to_out(t)
 
@@ -56,5 +60,7 @@ async def update_topic(topic_id: int, body: TopicUpdate):
         t.display_order = body.display_order
     if body.is_active is not None:
         t.is_active = body.is_active
+    if body.example is not None:
+        t.example = body.example
     await t.save()
     return _to_out(t)

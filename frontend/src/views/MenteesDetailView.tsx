@@ -5,7 +5,14 @@ import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
 import type { Mentee, Scorecard, Shift } from "../types";
 
 type AdminUser = { id: number; full_name: string; role: "mentor" | "admin" };
-type Topic = { id: number; day_number: number; label: string; display_order: number; is_active: boolean };
+type Topic = {
+  id: number;
+  day_number: number;
+  label: string;
+  display_order: number;
+  is_active: boolean;
+  example: string | null;
+};
 type TopicResponse = {
   id: number;
   topic_id: number;
@@ -141,6 +148,31 @@ function CriterionInfoTooltip({ info }: { info: CriterionInfo }) {
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
   return `${Number(m)}/${Number(d)}/${y}`;
+}
+
+function ExampleText({ text }: { text: string }) {
+  // Split on URLs and render those as <a>; everything else stays text.
+  const urlRe = /(https?:\/\/\S+)/g;
+  const parts = text.split(urlRe);
+  return (
+    <>
+      {parts.map((p, i) =>
+        urlRe.test(p) ? (
+          <a
+            key={i}
+            href={p}
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-600 underline hover:text-blue-800"
+          >
+            {p}
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        )
+      )}
+    </>
+  );
 }
 
 export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
@@ -469,6 +501,11 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                             }`}
                           >
                             {t.label}
+                            {t.example && (
+                              <span className="mt-0.5 block text-xs text-slate-500">
+                                Example: <ExampleText text={t.example} />
+                              </span>
+                            )}
                           </span>
                           <div className="flex gap-1">
                             <button
