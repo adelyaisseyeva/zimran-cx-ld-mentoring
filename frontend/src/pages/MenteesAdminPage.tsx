@@ -35,6 +35,8 @@ export function MenteesAdminPage() {
     wave: "" as string | number,
     property_id: 0,
   });
+  const [addMenteeOpen, setAddMenteeOpen] = useState(false);
+  const [assignShiftOpen, setAssignShiftOpen] = useState(false);
 
   const load = async () => {
     const m = await api<{ items: Mentee[] }>("/mentees");
@@ -183,8 +185,17 @@ export function MenteesAdminPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg bg-white p-6 shadow">
-        <h2 className="mb-4 text-xl font-bold">Add mentee</h2>
+      <section className="rounded-lg bg-white shadow">
+        <button
+          type="button"
+          onClick={() => setAddMenteeOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg p-6 text-left hover:bg-slate-50"
+        >
+          <h2 className="text-xl font-bold">Add mentee</h2>
+          <span className="text-slate-400">{addMenteeOpen ? "▾" : "▸"}</span>
+        </button>
+        {addMenteeOpen && (
+        <div className="px-6 pb-6">
         <form onSubmit={createMentee} className="grid grid-cols-2 gap-2">
           <input
             placeholder="Full name"
@@ -231,9 +242,11 @@ export function MenteesAdminPage() {
             Add mentee
           </button>
         </form>
+        </div>
+        )}
 
         {mentees.length > 0 && (
-          <ul className="mt-4 divide-y text-sm">
+          <ul className="divide-y border-t px-6 py-2 text-sm">
             {mentees.map((m) => (
               <li key={m.id} className="py-2">
                 {editingId === m.id ? (
@@ -335,8 +348,17 @@ export function MenteesAdminPage() {
         )}
       </section>
 
-      <section className="rounded-lg bg-white p-6 shadow">
-        <h2 className="mb-4 text-xl font-bold">Assign shift</h2>
+      <section className="rounded-lg bg-white shadow">
+        <button
+          type="button"
+          onClick={() => setAssignShiftOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg p-6 text-left hover:bg-slate-50"
+        >
+          <h2 className="text-xl font-bold">Assign shift</h2>
+          <span className="text-slate-400">{assignShiftOpen ? "▾" : "▸"}</span>
+        </button>
+        {assignShiftOpen && (
+        <div className="px-6 pb-6">
         <p className="mb-3 text-sm text-slate-600">
           Pick one or more mentees to assign to the same day, date, and mentor.
         </p>
@@ -440,6 +462,8 @@ export function MenteesAdminPage() {
               </tbody>
             </table>
           </div>
+        )}
+        </div>
         )}
       </section>
     </div>
