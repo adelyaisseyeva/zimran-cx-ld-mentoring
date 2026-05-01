@@ -28,6 +28,13 @@ export function MenteesAdminPage() {
     shift_date: "",
     mentor_id: 0,
   });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState({
+    full_name: "",
+    mentoring_start_date: "",
+    wave: "" as string | number,
+    property_id: 0,
+  });
 
   const load = async () => {
     const m = await api<{ items: Mentee[] }>("/mentees");
@@ -118,6 +125,62 @@ export function MenteesAdminPage() {
     );
   };
 
+  const startEdit = (m: Mentee) => {
+    setEditingId(m.id);
+    setEditForm({
+      full_name: m.full_name,
+      mentoring_start_date: m.mentoring_start_date,
+      wave: m.wave ?? "",
+      property_id: m.property.id,
+    });
+    setMenteeError(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setMenteeError(null);
+  };
+
+  const saveEdit = async () => {
+    if (editingId === null) return;
+    setMenteeError(null);
+    const payload: Record<string, unknown> = {
+      full_name: editForm.full_name,
+      mentoring_start_date: editForm.mentoring_start_date,
+      property_id: editForm.property_id,
+    };
+    if (editForm.wave !== "") payload.wave = Number(editForm.wave);
+    try {
+      await api(`/mentees/${editingId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      setEditingId(null);
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setMenteeError(
+        `Failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
+  };
+
+  const deleteMentee = async (m: Mentee) => {
+    if (!window.confirm(`Delete ${m.full_name}? This also hides their shifts.`)) {
+      return;
+    }
+    setMenteeError(null);
+    try {
+      await api(`/mentees/${m.id}`, { method: "DELETE" });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setMenteeError(
+        `Delete failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
+  };
+
   return (
     <div className="space-y-6">
       <section className="rounded-lg bg-white p-6 shadow">
@@ -172,15 +235,100 @@ export function MenteesAdminPage() {
         {mentees.length > 0 && (
           <ul className="mt-4 divide-y text-sm">
             {mentees.map((m) => (
-              <li key={m.id} className="flex justify-between py-2">
-                <span>
-                  <span className="font-medium">{m.full_name}</span>
-                  <span className="ml-2 text-slate-500">
-                    {m.property.name}
-                    {m.wave != null && <> · Wave {m.wave}</>} · started{" "}
-                    {m.mentoring_start_date}
-                  </span>
-                </span>
+              <li key={m.id} className="py-2">
+                {editingId === m.id ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      placeholder="Full name"
+                      value={editForm.full_name}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, full_name: e.target.value })
+                      }
+                      className="rounded border px-3 py-2"
+                    />
+                    <input
+                      type="date"
+                      value={editForm.mentoring_start_date}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          mentoring_start_date: e.target.value,
+                        })
+                      }
+                      className="rounded border px-3 py-2"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="Wave #"
+                      value={editForm.wave}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, wave: e.target.value })
+                      }
+                      className="rounded border px-3 py-2"
+                    />
+                    <select
+                      value={editForm.property_id}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          property_id: Number(e.target.value),
+                        })
+                      }
+                      className="rounded border px-3 py-2"
+                    >
+                      <option value="">Product…</option>
+                      {properties.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="col-span-2 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={cancelEdit}
+                        className="rounded border px-3 py-1 text-slate-600 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={saveEdit}
+                        className="rounded bg-blue-600 px-3 py-1 text-white"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <span>
+                      <span className="font-medium">{m.full_name}</span>
+                      <span className="ml-2 text-slate-500">
+                        {m.property.name}
+                        {m.wave != null && <> · Wave {m.wave}</>} · started{" "}
+                        {m.mentoring_start_date}
+                      </span>
+                    </span>
+                    <span className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(m)}
+                        className="text-blue-600 hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteMentee(m)}
+                        className="text-red-600 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </span>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
