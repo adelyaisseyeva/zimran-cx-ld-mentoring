@@ -2,17 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/ThemeContext";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ManageIcon,
+  MenteesIcon,
+  ShiftsIcon,
+  UsersIcon,
+} from "./icons";
 
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `block rounded px-3 py-2 ${
-    isActive
-      ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-      : "hover:bg-slate-100"
-  }`;
+type NavItem = {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  visible: boolean;
+};
 
 export function Sidebar() {
   const { user, logout } = useAuth();
-  const { dark, toggleDark, toggleSidebar } = useTheme();
+  const { dark, toggleDark, sidebarHidden, toggleSidebar } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -28,49 +36,126 @@ export function Sidebar() {
   }, [menuOpen]);
 
   if (!user) return null;
+
+  const collapsed = sidebarHidden;
+  const items: NavItem[] = [
+    { to: "/mentees", label: "Mentees", icon: <MenteesIcon />, visible: true },
+    {
+      to: "/my-shifts",
+      label: "My shifts",
+      icon: <ShiftsIcon />,
+      visible: user.role === "mentor",
+    },
+    {
+      to: "/admin/users",
+      label: "Users",
+      icon: <UsersIcon />,
+      visible: user.role === "admin",
+    },
+    {
+      to: "/admin/mentees",
+      label: "Manage mentees",
+      icon: <ManageIcon />,
+      visible: user.role === "admin",
+    },
+  ];
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded px-3 py-2 ${
+      collapsed ? "justify-center" : ""
+    } ${
+      isActive
+        ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+        : "hover:bg-slate-100"
+    }`;
+
   return (
-    <aside className="flex h-screen w-56 flex-col border-r bg-white p-4">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="text-lg font-bold">Mentoring File</div>
+    <aside
+      className={`flex h-screen flex-col border-r bg-white p-3 transition-[width] ${
+        collapsed ? "w-16 items-center" : "w-56"
+      }`}
+    >
+      <div
+        className={`mb-4 flex items-center ${
+          collapsed ? "flex-col gap-2" : "justify-between"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <img
+            src="/mascot.svg"
+            alt="Mentoring File mascot"
+            className="h-8 w-8 shrink-0"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = "none";
+            }}
+          />
+          {!collapsed && (
+            <span className="text-lg font-bold">Mentoring File</span>
+          )}
+        </div>
         <button
           type="button"
           onClick={toggleSidebar}
-          aria-label="Hide sidebar"
-          title="Hide sidebar"
-          className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100"
+          aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+          title={collapsed ? "Show sidebar" : "Hide sidebar"}
+          className="rounded p-1 text-slate-500 hover:bg-slate-100"
         >
-          ◂
+          {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
         </button>
       </div>
+
       <nav className="flex flex-col gap-1">
-        <NavLink to="/mentees" className={linkClass}>Mentees</NavLink>
-        {user.role === "mentor" && (
-          <NavLink to="/my-shifts" className={linkClass}>My shifts</NavLink>
-        )}
-        {user.role === "admin" && (
-          <>
-            <NavLink to="/admin/users" className={linkClass}>Users</NavLink>
-            <NavLink to="/admin/mentees" className={linkClass}>Manage mentees</NavLink>
-          </>
-        )}
+        {items
+          .filter((i) => i.visible)
+          .map((i) => (
+            <NavLink
+              key={i.to}
+              to={i.to}
+              className={linkClass}
+              title={collapsed ? i.label : undefined}
+            >
+              {i.icon}
+              {!collapsed && <span>{i.label}</span>}
+            </NavLink>
+          ))}
       </nav>
 
-      <div className="relative mt-auto" ref={menuRef}>
+      <div className="relative mt-auto w-full" ref={menuRef}>
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded border px-3 py-2 hover:bg-slate-50"
+          className={`flex w-full items-center rounded border px-3 py-2 hover:bg-slate-50 ${
+            collapsed ? "justify-center" : "justify-between"
+          }`}
+          title={collapsed ? `${user.full_name} · ${user.role}` : undefined}
         >
-          <span className="text-left">
-            <span className="block text-sm font-medium">{user.full_name}</span>
-            <span className="block text-xs capitalize text-slate-500">
-              {user.role}
-            </span>
+          <span
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700"
+          >
+            {user.full_name[0]?.toUpperCase() ?? "?"}
           </span>
-          <span className="text-slate-400">{menuOpen ? "▾" : "▸"}</span>
+          {!collapsed && (
+            <>
+              <span className="ml-2 flex-1 text-left">
+                <span className="block truncate text-sm font-medium">
+                  {user.full_name}
+                </span>
+                <span className="block text-xs capitalize text-slate-500">
+                  {user.role}
+                </span>
+              </span>
+              <span className="text-slate-400">{menuOpen ? "▾" : "▸"}</span>
+            </>
+          )}
         </button>
         {menuOpen && (
-          <div className="absolute bottom-12 left-0 z-10 w-full rounded-lg border bg-white p-1 shadow-lg">
+          <div
+            className={`absolute z-10 rounded-lg border bg-white p-1 shadow-lg ${
+              collapsed
+                ? "bottom-0 left-12 w-48"
+                : "bottom-12 left-0 w-full"
+            }`}
+          >
             <button
               type="button"
               onClick={toggleDark}
