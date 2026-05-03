@@ -20,6 +20,22 @@ const dayPillColor = (status: string | undefined) => {
   }
 };
 
+function overallPercent(scorecard: Scorecard | undefined): number | null {
+  if (!scorecard) return null;
+  const scores = scorecard.criteria
+    .map((c) => c.score)
+    .filter((s): s is number => s != null);
+  if (scores.length === 0) return null;
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  return Math.round((avg / 5) * 100);
+}
+
+function percentColor(p: number): string {
+  if (p > 90) return "text-green-700";
+  if (p >= 60) return "text-amber-700";
+  return "text-red-700";
+}
+
 export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -54,17 +70,26 @@ export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
             )}
             <span>Started {mentee.mentoring_start_date}</span>
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {[1, 2, 3].map((day) => {
               const shift = shifts.find((s) => s.day_number === day);
-              const status = shift ? scorecards[shift.id]?.status ?? "none" : "none";
+              const sc = shift ? scorecards[shift.id] : undefined;
+              const status = shift ? sc?.status ?? "none" : "none";
+              const percent = overallPercent(sc);
               return (
-                <span
+                <div
                   key={day}
-                  className={`rounded px-2 py-1 text-xs font-medium ${dayPillColor(status)}`}
+                  className={`flex flex-col items-center rounded px-2 py-1 ${dayPillColor(status)}`}
                 >
-                  Day {day}
-                </span>
+                  <span className="text-xs font-medium">Day {day}</span>
+                  <span
+                    className={`mt-0.5 text-sm font-semibold ${
+                      percent != null ? percentColor(percent) : "text-slate-500"
+                    }`}
+                  >
+                    {percent != null ? `${percent}%` : "—"}
+                  </span>
+                </div>
               );
             })}
           </div>

@@ -38,7 +38,8 @@ export function MenteesPage() {
       );
       setData(cardData);
     })();
-  }, []);
+    // Refetch on every view change so edits made in Detail show up in Cards/Board.
+  }, [view]);
 
   if (!data) return <div>Loading…</div>;
 

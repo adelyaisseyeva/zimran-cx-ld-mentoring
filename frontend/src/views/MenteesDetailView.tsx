@@ -426,8 +426,8 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                         onChange={(e) =>
                           updateCriterion(info.key, { comment: e.target.value })
                         }
-                        placeholder={canEdit ? "Add a note…" : "—"}
-                        className="min-h-[64px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                        placeholder={canEdit ? "Add a detailed note…" : "—"}
+                        className="min-h-[140px] w-full rounded border bg-white px-3 py-2 leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
                       />
                     </div>
                   </div>
@@ -444,7 +444,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                     value={scorecard?.strengths ?? ""}
                     onChange={(e) => updateField("strengths", e.target.value)}
                     placeholder={canEdit ? "What did they do well…" : "—"}
-                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    className="min-h-[160px] w-full rounded border bg-white px-3 py-2 leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
                 </div>
                 <div className="rounded-lg border bg-slate-50 p-4">
@@ -458,7 +458,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                       updateField("areas_for_improvement", e.target.value)
                     }
                     placeholder={canEdit ? "What to work on…" : "—"}
-                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    className="min-h-[160px] w-full rounded border bg-white px-3 py-2 leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
                 </div>
               </div>
