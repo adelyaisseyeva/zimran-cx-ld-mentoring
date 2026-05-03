@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import type { Mentee, Scorecard, Shift } from "../types";
+import { PhoenixForDay, currentMentoringDay } from "../components/PhoenixIcons";
+
+const DAY_TITLES: Record<1 | 2 | 3, string> = {
+  1: "Ashes",
+  2: "Fledgling",
+  3: "True Phoenix",
+};
 
 const CRITERIA: { key: string; label: string }[] = [
   { key: "tech_proficiency", label: "Tech Proficiency" },
@@ -53,13 +60,17 @@ export function MenteeDetailPage() {
       </div>
       <header className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          {mentee.avatar_url && (
-            <img
-              src={mentee.avatar_url}
-              alt={mentee.full_name}
-              className="h-16 w-16 rounded-full"
-            />
-          )}
+          {(() => {
+            const day = currentMentoringDay(shifts);
+            return (
+              <div className="flex flex-col items-center">
+                <PhoenixForDay day={day} className="h-20 w-20" />
+                <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Day {day} · {DAY_TITLES[day]}
+                </span>
+              </div>
+            );
+          })()}
           <div>
             <h1 className="text-2xl font-bold">{mentee.full_name}</h1>
             <div className="text-slate-600">

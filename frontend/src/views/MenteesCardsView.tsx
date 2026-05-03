@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { Mentee, Shift, Scorecard } from "../types";
+import { PhoenixForDay, currentMentoringDay } from "../components/PhoenixIcons";
 
 type MenteeCardData = {
   mentee: Mentee;
@@ -47,17 +48,10 @@ export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
           className="rounded-lg bg-white p-4 shadow transition hover:shadow-md"
         >
           <div className="flex items-center gap-3">
-            {mentee.avatar_url ? (
-              <img
-                src={mentee.avatar_url}
-                alt={mentee.full_name}
-                className="h-12 w-12 rounded-full object-cover"
-              />
-            ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 font-semibold">
-                {mentee.full_name[0]}
-              </div>
-            )}
+            <PhoenixForDay
+              day={currentMentoringDay(shifts)}
+              className="h-14 w-14 shrink-0"
+            />
             <div>
               <div className="font-semibold">{mentee.full_name}</div>
               <div className="text-sm text-slate-600">{mentee.property.name}</div>

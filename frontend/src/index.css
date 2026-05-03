@@ -65,6 +65,74 @@ body {
   color: rgb(147 197 253); /* blue-300 */
 }
 
+/* Phoenix growth icons — keyframes */
+@keyframes phx-ember-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); transform-box: fill-box; transform-origin: center; }
+  50%      { opacity: 1;    transform: scale(1.25); transform-box: fill-box; transform-origin: center; }
+}
+@keyframes phx-glow {
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 0.85; }
+}
+@keyframes phx-smoke {
+  0%   { opacity: 0;    transform: translateY(0)   scale(1); }
+  40%  { opacity: 0.55; }
+  100% { opacity: 0;    transform: translateY(-22px) scale(0.6); }
+}
+@keyframes phx-wing-flap-small {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-12deg); }
+}
+@keyframes phx-wing-flap-big-left {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-8deg) translateY(-2px); }
+}
+@keyframes phx-wing-flap-big-right {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(8deg) translateY(-2px); }
+}
+@keyframes phx-flame-flicker {
+  0%, 100% { opacity: 0.85; transform: scaleY(0.9); transform-origin: 50px 70px; }
+  50%      { opacity: 1;    transform: scaleY(1.1); transform-origin: 50px 70px; }
+}
+@keyframes phx-crest-flicker {
+  0%, 100% { transform: scaleY(1);   transform-origin: 50px 22px; }
+  50%      { transform: scaleY(1.15); transform-origin: 50px 22px; }
+}
+@keyframes phx-aura-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(0.95); transform-origin: center; transform-box: view-box; }
+  50%      { opacity: 0.8; transform: scale(1.05); transform-origin: center; transform-box: view-box; }
+}
+@keyframes phx-spark {
+  0%, 100% { opacity: 0; transform: scale(0.6); transform-box: fill-box; transform-origin: center; }
+  50%      { opacity: 1; transform: scale(1.4); transform-box: fill-box; transform-origin: center; }
+}
+
+.phx-ember-1 { animation: phx-ember-pulse 1.6s ease-in-out infinite; }
+.phx-ember-2 { animation: phx-ember-pulse 1.9s ease-in-out infinite 0.4s; }
+.phx-ember-3 { animation: phx-ember-pulse 2.2s ease-in-out infinite 0.8s; }
+.phx-ash-glow { animation: phx-glow 2.8s ease-in-out infinite; }
+.phx-glow-soft { animation: phx-glow 3.2s ease-in-out infinite; }
+.phx-smoke-1 { animation: phx-smoke 3s ease-out infinite; }
+.phx-smoke-2 { animation: phx-smoke 3s ease-out infinite 1s; }
+.phx-smoke-3 { animation: phx-smoke 3s ease-out infinite 2s; }
+.phx-wing-left-small  { animation: phx-wing-flap-small 0.9s ease-in-out infinite; }
+.phx-wing-right-small { animation: phx-wing-flap-small 0.9s ease-in-out infinite reverse; }
+.phx-wing-left-big    { animation: phx-wing-flap-big-left  1.2s ease-in-out infinite; }
+.phx-wing-right-big   { animation: phx-wing-flap-big-right 1.2s ease-in-out infinite; }
+.phx-flame-1 { animation: phx-flame-flicker 0.8s ease-in-out infinite; }
+.phx-flame-2 { animation: phx-flame-flicker 1.0s ease-in-out infinite 0.2s; }
+.phx-flame-3 { animation: phx-flame-flicker 1.2s ease-in-out infinite 0.4s; }
+.phx-crest   { animation: phx-crest-flicker 1.0s ease-in-out infinite; }
+.phx-aura-pulse { animation: phx-aura-pulse 2.5s ease-in-out infinite; }
+.phx-spark-1 { animation: phx-spark 1.8s ease-in-out infinite; }
+.phx-spark-2 { animation: phx-spark 2.1s ease-in-out infinite 0.7s; }
+.phx-spark-3 { animation: phx-spark 1.6s ease-in-out infinite 1.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class^="phx-"] { animation: none !important; }
+}
+
 @media print {
   aside,
   nav,
