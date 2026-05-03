@@ -8,6 +8,7 @@ export type Mentee = {
   mentoring_start_date: string;
   wave: number | null;
   property: Property;
+  archived_at: string | null;
 };
 
 export type ShiftStatus = "none" | "draft" | "submitted" | "locked";

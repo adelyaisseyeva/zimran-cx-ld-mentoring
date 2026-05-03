@@ -37,13 +37,17 @@ export function MenteesAdminPage() {
   });
   const [addMenteeOpen, setAddMenteeOpen] = useState(false);
   const [assignShiftOpen, setAssignShiftOpen] = useState(false);
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const [archivedMentees, setArchivedMentees] = useState<Mentee[]>([]);
 
   const load = async () => {
     const m = await api<{ items: Mentee[] }>("/mentees");
+    const archived = await api<{ items: Mentee[] }>("/mentees?archived=true");
     const s = await api<{ items: Shift[] }>("/shifts");
     const p = await api<{ items: Property[] }>("/properties");
     const u = await api<{ items: AdminUser[] }>("/users");
     setMentees(m.items);
+    setArchivedMentees(archived.items);
     setShifts(s.items);
     setProperties(p.items.filter((x) => x.is_active));
     setMentors(u.items.filter((x) => x.role === "mentor"));
@@ -179,6 +183,39 @@ export function MenteesAdminPage() {
       const e = err as { status: number; details?: { detail?: unknown } };
       setMenteeError(
         `Delete failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
+  };
+
+  const archiveMentee = async (m: Mentee) => {
+    if (
+      !window.confirm(
+        `Archive ${m.full_name}? Their shifts and scorecards will be preserved but they'll be hidden from the active workspace.`
+      )
+    ) {
+      return;
+    }
+    setMenteeError(null);
+    try {
+      await api(`/mentees/${m.id}/archive`, { method: "POST" });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setMenteeError(
+        `Archive failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
+  };
+
+  const unarchiveMentee = async (m: Mentee) => {
+    setMenteeError(null);
+    try {
+      await api(`/mentees/${m.id}/unarchive`, { method: "POST" });
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setMenteeError(
+        `Unarchive failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
       );
     }
   };
@@ -324,13 +361,20 @@ export function MenteesAdminPage() {
                         {m.mentoring_start_date}
                       </span>
                     </span>
-                    <span className="flex gap-2">
+                    <span className="flex gap-3">
                       <button
                         type="button"
                         onClick={() => startEdit(m)}
                         className="text-blue-600 hover:underline"
                       >
                         Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => archiveMentee(m)}
+                        className="text-amber-600 hover:underline"
+                      >
+                        Archive
                       </button>
                       <button
                         type="button"
@@ -464,6 +508,62 @@ export function MenteesAdminPage() {
           </div>
         )}
         </div>
+        )}
+      </section>
+
+      <section className="rounded-lg bg-white shadow">
+        <button
+          type="button"
+          onClick={() => setArchivedOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg p-6 text-left hover:bg-slate-50"
+        >
+          <h2 className="text-xl font-bold">
+            Archived mentees{" "}
+            <span className="ml-1 text-sm font-normal text-slate-500">
+              ({archivedMentees.length})
+            </span>
+          </h2>
+          <span className="text-slate-400">{archivedOpen ? "▾" : "▸"}</span>
+        </button>
+        {archivedOpen && (
+          <div className="px-6 pb-6">
+            <p className="mb-3 text-sm text-slate-600">
+              Archived mentees are hidden from the active workspace, but their
+              shifts, scorecards, and topic responses are preserved in the database.
+              Click Unarchive to restore.
+            </p>
+            {archivedMentees.length === 0 ? (
+              <div className="text-sm text-slate-500">No archived mentees.</div>
+            ) : (
+              <ul className="divide-y text-sm">
+                {archivedMentees.map((m) => (
+                  <li
+                    key={m.id}
+                    className="flex items-center justify-between py-2"
+                  >
+                    <span>
+                      <span className="font-medium">{m.full_name}</span>
+                      <span className="ml-2 text-slate-500">
+                        {m.property.name}
+                        {m.wave != null && <> · Wave {m.wave}</>} · started{" "}
+                        {m.mentoring_start_date}
+                        {m.archived_at && (
+                          <> · archived {m.archived_at.slice(0, 10)}</>
+                        )}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => unarchiveMentee(m)}
+                      className="text-blue-600 hover:underline"
+                    >
+                      Unarchive
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </section>
     </div>

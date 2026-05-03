@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, EmailStr, field_validator
 
@@ -47,3 +47,4 @@ class MenteeOut(BaseModel):
     mentoring_start_date: date
     wave: int | None = None
     property: PropertyOut
+    archived_at: datetime | None = None

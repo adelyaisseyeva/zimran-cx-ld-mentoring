@@ -22,6 +22,7 @@ async def _to_out(m: Mentee) -> MenteeOut:
         mentoring_start_date=m.mentoring_start_date,
         wave=m.wave,
         property=PropertyOut(id=p.id, name=p.name, is_active=p.is_active),
+        archived_at=m.archived_at,
     )
 
 
@@ -30,8 +31,13 @@ async def _to_out(m: Mentee) -> MenteeOut:
     response_model=ListResponse[MenteeOut],
     dependencies=[Depends(require_mentor_or_admin_dep)],
 )
-async def list_mentees():
-    items = await Mentee.filter(deleted_at__isnull=True).order_by("-mentoring_start_date", "id")
+async def list_mentees(archived: bool = False):
+    qs = Mentee.filter(deleted_at__isnull=True)
+    if archived:
+        qs = qs.filter(archived_at__not_isnull=True)
+    else:
+        qs = qs.filter(archived_at__isnull=True)
+    items = await qs.order_by("-mentoring_start_date", "id")
     return ListResponse[MenteeOut](
         items=[await _to_out(m) for m in items], total=len(items)
     )
@@ -109,3 +115,33 @@ async def delete_mentee(mentee_id: int):
         raise HTTPException(status_code=404)
     m.deleted_at = datetime.now(timezone.utc)
     await m.save()
+
+
+@router.post(
+    "/{mentee_id}/archive",
+    response_model=MenteeOut,
+    dependencies=[Depends(require_admin_dep)],
+)
+async def archive_mentee(mentee_id: int):
+    m = await Mentee.get_or_none(id=mentee_id, deleted_at__isnull=True)
+    if m is None:
+        raise HTTPException(status_code=404)
+    if m.archived_at is None:
+        m.archived_at = datetime.now(timezone.utc)
+        await m.save()
+    return await _to_out(m)
+
+
+@router.post(
+    "/{mentee_id}/unarchive",
+    response_model=MenteeOut,
+    dependencies=[Depends(require_admin_dep)],
+)
+async def unarchive_mentee(mentee_id: int):
+    m = await Mentee.get_or_none(id=mentee_id, deleted_at__isnull=True)
+    if m is None:
+        raise HTTPException(status_code=404)
+    if m.archived_at is not None:
+        m.archived_at = None
+        await m.save()
+    return await _to_out(m)
