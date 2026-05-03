@@ -65,69 +65,185 @@ body {
   color: rgb(147 197 253); /* blue-300 */
 }
 
-/* Phoenix growth icons — keyframes */
-@keyframes phx-ember-pulse {
-  0%, 100% { opacity: 0.55; transform: scale(0.85); transform-box: fill-box; transform-origin: center; }
-  50%      { opacity: 1;    transform: scale(1.25); transform-box: fill-box; transform-origin: center; }
-}
-@keyframes phx-glow {
-  0%, 100% { opacity: 0.4; }
-  50%      { opacity: 0.85; }
-}
-@keyframes phx-smoke {
-  0%   { opacity: 0;    transform: translateY(0)   scale(1); }
-  40%  { opacity: 0.55; }
-  100% { opacity: 0;    transform: translateY(-22px) scale(0.6); }
-}
-@keyframes phx-wing-flap-small {
-  0%, 100% { transform: rotate(0deg); }
-  50%      { transform: rotate(-12deg); }
-}
-@keyframes phx-wing-flap-big-left {
-  0%, 100% { transform: rotate(0deg); }
-  50%      { transform: rotate(-8deg) translateY(-2px); }
-}
-@keyframes phx-wing-flap-big-right {
-  0%, 100% { transform: rotate(0deg); }
-  50%      { transform: rotate(8deg) translateY(-2px); }
-}
-@keyframes phx-flame-flicker {
-  0%, 100% { opacity: 0.85; transform: scaleY(0.9); transform-origin: 50px 70px; }
-  50%      { opacity: 1;    transform: scaleY(1.1); transform-origin: 50px 70px; }
-}
-@keyframes phx-crest-flicker {
-  0%, 100% { transform: scaleY(1);   transform-origin: 50px 22px; }
-  50%      { transform: scaleY(1.15); transform-origin: 50px 22px; }
-}
-@keyframes phx-aura-pulse {
-  0%, 100% { opacity: 0.5; transform: scale(0.95); transform-origin: center; transform-box: view-box; }
-  50%      { opacity: 0.8; transform: scale(1.05); transform-origin: center; transform-box: view-box; }
-}
-@keyframes phx-spark {
-  0%, 100% { opacity: 0; transform: scale(0.6); transform-box: fill-box; transform-origin: center; }
-  50%      { opacity: 1; transform: scale(1.4); transform-box: fill-box; transform-origin: center; }
+/* Phoenix growth icons — keyframes (richer, more lifelike motion) */
+
+/* Embers — irregular flicker (not symmetric pulse) */
+@keyframes phx-ember-irregular {
+  0%   { opacity: 0.45; transform: scale(0.8);  transform-box: fill-box; transform-origin: center; }
+  18%  { opacity: 1;    transform: scale(1.25); }
+  35%  { opacity: 0.6;  transform: scale(0.95); }
+  52%  { opacity: 0.95; transform: scale(1.15); }
+  72%  { opacity: 0.5;  transform: scale(0.85); }
+  100% { opacity: 0.45; transform: scale(0.8); }
 }
 
-.phx-ember-1 { animation: phx-ember-pulse 1.6s ease-in-out infinite; }
-.phx-ember-2 { animation: phx-ember-pulse 1.9s ease-in-out infinite 0.4s; }
-.phx-ember-3 { animation: phx-ember-pulse 2.2s ease-in-out infinite 0.8s; }
+/* Smoke that curls and drifts off to the side as it rises */
+@keyframes phx-smoke-curl-1 {
+  0%   { opacity: 0;    transform: translate(0, 0)    scale(1)   rotate(0deg); }
+  20%  { opacity: 0.6;  transform: translate(2px, -8px) scale(1.1) rotate(-5deg); }
+  60%  { opacity: 0.4;  transform: translate(-4px, -22px) scale(1.4) rotate(8deg); }
+  100% { opacity: 0;    transform: translate(3px, -36px) scale(1.8) rotate(-12deg); }
+}
+@keyframes phx-smoke-curl-2 {
+  0%   { opacity: 0;    transform: translate(0, 0)     scale(1)   rotate(0deg); }
+  25%  { opacity: 0.55; transform: translate(-3px, -10px) scale(1.15) rotate(6deg); }
+  65%  { opacity: 0.35; transform: translate(5px, -24px)  scale(1.45) rotate(-9deg); }
+  100% { opacity: 0;    transform: translate(-2px, -38px) scale(1.9)  rotate(14deg); }
+}
+
+/* Falling ash particle */
+@keyframes phx-ash-fall {
+  0%   { opacity: 0;   transform: translate(0, -2px); }
+  20%  { opacity: 0.7; }
+  100% { opacity: 0;   transform: translate(4px, 8px); }
+}
+
+/* Glow breathing */
+@keyframes phx-glow {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 0.85; }
+}
+
+/* Fledgling wing — two-phase flap (up then curl) */
+@keyframes phx-wing-flap-fledg-l {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35%      { transform: rotate(-22deg) translateY(-1px); }
+  55%      { transform: rotate(-15deg) translateY(0); }
+  75%      { transform: rotate(4deg)   translateY(1px); }
+}
+@keyframes phx-wing-flap-fledg-r {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35%      { transform: rotate(22deg) translateY(-1px); }
+  55%      { transform: rotate(15deg) translateY(0); }
+  75%      { transform: rotate(-4deg) translateY(1px); }
+}
+
+/* Body breathing — subtle rise/fall */
+@keyframes phx-breathe {
+  0%, 100% { transform: scaleY(1)    translateY(0);   transform-origin: center bottom; }
+  50%      { transform: scaleY(1.04) translateY(-0.5px); }
+}
+
+/* Eye blink — brief squish */
+@keyframes phx-blink {
+  0%, 92%, 100% { transform: scaleY(1);    transform-origin: center; }
+  95%, 98%      { transform: scaleY(0.15); }
+}
+
+/* True phoenix wings — three-stage flap with secondary motion */
+@keyframes phx-wing-flap-big-l {
+  0%   { transform: rotate(0deg)   translate(0, 0)    scaleX(1); }
+  25%  { transform: rotate(-18deg) translate(-1px, -3px) scaleX(1.05); }
+  50%  { transform: rotate(-22deg) translate(-2px, -4px) scaleX(1.1); }
+  75%  { transform: rotate(-8deg)  translate(0, -1px) scaleX(1.02); }
+  100% { transform: rotate(0deg)   translate(0, 0)    scaleX(1); }
+}
+@keyframes phx-wing-flap-big-r {
+  0%   { transform: rotate(0deg)  translate(0, 0)    scaleX(1); }
+  25%  { transform: rotate(18deg) translate(1px, -3px)  scaleX(1.05); }
+  50%  { transform: rotate(22deg) translate(2px, -4px)  scaleX(1.1); }
+  75%  { transform: rotate(8deg)  translate(0, -1px) scaleX(1.02); }
+  100% { transform: rotate(0deg)  translate(0, 0)    scaleX(1); }
+}
+
+/* Flame flicker — irregular, like a real fire */
+@keyframes phx-flame-real-1 {
+  0%   { opacity: 0.85; transform: scaleY(0.9)  scaleX(1)    skewX(0deg);  transform-origin: 50% 100%; }
+  20%  { opacity: 1;    transform: scaleY(1.1)  scaleX(0.95) skewX(-3deg); }
+  45%  { opacity: 0.9;  transform: scaleY(1.05) scaleX(1.05) skewX(2deg); }
+  65%  { opacity: 1;    transform: scaleY(1.15) scaleX(0.9)  skewX(-2deg); }
+  85%  { opacity: 0.92; transform: scaleY(0.95) scaleX(1.02) skewX(1deg); }
+  100% { opacity: 0.85; transform: scaleY(0.9)  scaleX(1)    skewX(0deg); }
+}
+@keyframes phx-flame-real-2 {
+  0%   { opacity: 0.7;  transform: scaleY(1)    scaleX(1)    skewX(0deg);  transform-origin: 50% 100%; }
+  30%  { opacity: 1;    transform: scaleY(1.2)  scaleX(0.92) skewX(4deg); }
+  55%  { opacity: 0.85; transform: scaleY(0.95) scaleX(1.08) skewX(-3deg); }
+  80%  { opacity: 1;    transform: scaleY(1.15) scaleX(0.95) skewX(2deg); }
+  100% { opacity: 0.7;  transform: scaleY(1)    scaleX(1)    skewX(0deg); }
+}
+
+/* Crest plumes — each flickers on a different rhythm */
+@keyframes phx-crest-1 {
+  0%, 100% { transform: scaleY(1) translateY(0); transform-origin: center bottom; }
+  40%      { transform: scaleY(1.18) translateY(-1px); }
+  70%      { transform: scaleY(0.95) translateY(0.5px); }
+}
+@keyframes phx-crest-2 {
+  0%, 100% { transform: scaleY(1)    translateY(0); transform-origin: center bottom; }
+  35%      { transform: scaleY(1.22) translateY(-2px); }
+  65%      { transform: scaleY(0.92) translateY(0.5px); }
+}
+
+/* Aura — soft pulse */
+@keyframes phx-aura-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.92); transform-origin: center; transform-box: view-box; }
+  50%      { opacity: 0.85; transform: scale(1.08); }
+}
+
+/* Sparkle — twinkle on/off with rotation */
+@keyframes phx-spark {
+  0%, 100% { opacity: 0;   transform: scale(0.4) rotate(0deg);   transform-box: fill-box; transform-origin: center; }
+  40%      { opacity: 1;   transform: scale(1.4) rotate(45deg); }
+  60%      { opacity: 0.9; transform: scale(1.2) rotate(80deg); }
+  80%      { opacity: 0.4; transform: scale(0.8) rotate(120deg); }
+}
+
+/* Rising ember particle — drifts up and fades */
+@keyframes phx-rising-ember {
+  0%   { opacity: 0;   transform: translate(0, 0); }
+  20%  { opacity: 0.95; }
+  100% { opacity: 0;   transform: translate(-3px, -28px); }
+}
+
+/* Orbit feathers behind wings — drift back */
+@keyframes phx-feather-l {
+  0%   { opacity: 0;   transform: translate(0, 0)   rotate(-10deg); }
+  20%  { opacity: 0.9; }
+  100% { opacity: 0;   transform: translate(-14px, 8px) rotate(-30deg); }
+}
+@keyframes phx-feather-r {
+  0%   { opacity: 0;   transform: translate(0, 0)  rotate(10deg); }
+  20%  { opacity: 0.9; }
+  100% { opacity: 0;   transform: translate(14px, 8px) rotate(30deg); }
+}
+
+/* Apply animations */
+.phx-ember-1 { animation: phx-ember-irregular 1.5s ease-in-out infinite; }
+.phx-ember-2 { animation: phx-ember-irregular 1.9s ease-in-out infinite 0.3s; }
+.phx-ember-3 { animation: phx-ember-irregular 2.2s ease-in-out infinite 0.7s; }
+.phx-ember-4 { animation: phx-ember-irregular 1.7s ease-in-out infinite 1.0s; }
+.phx-ember-5 { animation: phx-ember-irregular 2.4s ease-in-out infinite 1.4s; }
 .phx-ash-glow { animation: phx-glow 2.8s ease-in-out infinite; }
 .phx-glow-soft { animation: phx-glow 3.2s ease-in-out infinite; }
-.phx-smoke-1 { animation: phx-smoke 3s ease-out infinite; }
-.phx-smoke-2 { animation: phx-smoke 3s ease-out infinite 1s; }
-.phx-smoke-3 { animation: phx-smoke 3s ease-out infinite 2s; }
-.phx-wing-left-small  { animation: phx-wing-flap-small 0.9s ease-in-out infinite; }
-.phx-wing-right-small { animation: phx-wing-flap-small 0.9s ease-in-out infinite reverse; }
-.phx-wing-left-big    { animation: phx-wing-flap-big-left  1.2s ease-in-out infinite; }
-.phx-wing-right-big   { animation: phx-wing-flap-big-right 1.2s ease-in-out infinite; }
-.phx-flame-1 { animation: phx-flame-flicker 0.8s ease-in-out infinite; }
-.phx-flame-2 { animation: phx-flame-flicker 1.0s ease-in-out infinite 0.2s; }
-.phx-flame-3 { animation: phx-flame-flicker 1.2s ease-in-out infinite 0.4s; }
-.phx-crest   { animation: phx-crest-flicker 1.0s ease-in-out infinite; }
-.phx-aura-pulse { animation: phx-aura-pulse 2.5s ease-in-out infinite; }
-.phx-spark-1 { animation: phx-spark 1.8s ease-in-out infinite; }
-.phx-spark-2 { animation: phx-spark 2.1s ease-in-out infinite 0.7s; }
-.phx-spark-3 { animation: phx-spark 1.6s ease-in-out infinite 1.2s; }
+.phx-smoke-1 { animation: phx-smoke-curl-1 3.4s ease-out infinite; }
+.phx-smoke-2 { animation: phx-smoke-curl-2 3.4s ease-out infinite 1.1s; }
+.phx-smoke-3 { animation: phx-smoke-curl-1 3.4s ease-out infinite 2.2s; }
+.phx-rising-ember-1 { animation: phx-rising-ember 2.8s ease-out infinite 0.4s; }
+.phx-rising-ember-2 { animation: phx-rising-ember 2.8s ease-out infinite 1.6s; }
+.phx-ash-fall-1 { animation: phx-ash-fall 4s linear infinite; }
+.phx-ash-fall-2 { animation: phx-ash-fall 4s linear infinite 2s; }
+
+.phx-wing-left-small  { animation: phx-wing-flap-fledg-l 0.85s ease-in-out infinite; }
+.phx-wing-right-small { animation: phx-wing-flap-fledg-r 0.85s ease-in-out infinite; }
+.phx-breathe { animation: phx-breathe 2.5s ease-in-out infinite; }
+.phx-blink { animation: phx-blink 4s ease-in-out infinite; }
+
+.phx-wing-left-big    { animation: phx-wing-flap-big-l 1.6s ease-in-out infinite; }
+.phx-wing-right-big   { animation: phx-wing-flap-big-r 1.6s ease-in-out infinite; }
+.phx-flame-1 { animation: phx-flame-real-1 1.1s ease-in-out infinite; }
+.phx-flame-2 { animation: phx-flame-real-2 1.4s ease-in-out infinite 0.2s; }
+.phx-flame-3 { animation: phx-flame-real-1 0.95s ease-in-out infinite 0.5s; }
+.phx-crest-1 { animation: phx-crest-1 1.2s ease-in-out infinite; }
+.phx-crest-2 { animation: phx-crest-2 1.4s ease-in-out infinite 0.3s; }
+.phx-crest-3 { animation: phx-crest-1 1.0s ease-in-out infinite 0.6s; }
+.phx-aura-pulse { animation: phx-aura-pulse 2.8s ease-in-out infinite; }
+.phx-spark-1 { animation: phx-spark 2.0s ease-in-out infinite; }
+.phx-spark-2 { animation: phx-spark 2.4s ease-in-out infinite 0.7s; }
+.phx-spark-3 { animation: phx-spark 1.8s ease-in-out infinite 1.3s; }
+.phx-spark-4 { animation: phx-spark 2.2s ease-in-out infinite 1.7s; }
+.phx-feather-trail-l { animation: phx-feather-l 1.6s ease-out infinite; }
+.phx-feather-trail-r { animation: phx-feather-r 1.6s ease-out infinite 0.4s; }
 
 @media (prefers-reduced-motion: reduce) {
   [class^="phx-"] { animation: none !important; }
