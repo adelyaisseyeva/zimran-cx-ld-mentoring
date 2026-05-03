@@ -11,9 +11,11 @@ import { PropertiesAdminPage } from "./pages/PropertiesAdminPage";
 import { TopicsAdminPage } from "./pages/TopicsAdminPage";
 import { UsersAdminPage } from "./pages/UsersAdminPage";
 import { MenteesAdminPage } from "./pages/MenteesAdminPage";
+import { ThemeProvider } from "./theme/ThemeContext";
 
 export default function App() {
   return (
+    <ThemeProvider>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -66,5 +68,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
   );
 }
