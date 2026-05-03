@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Shift } from "../types";
 
 export function currentMentoringDay(shifts: Shift[]): 1 | 2 | 3 {
@@ -663,7 +664,104 @@ export function PhoenixForDay({
   day: 1 | 2 | 3;
   className?: string;
 }) {
-  if (day === 1) return <AshesIcon className={className} />;
-  if (day === 2) return <FledglingIcon className={className} />;
-  return <TruePhoenixIcon className={className} />;
+  return <PhoenixArt day={day} className={className} />;
+}
+
+const HALOS: Record<1 | 2 | 3, string> = {
+  1: "radial-gradient(closest-side, rgba(249,115,22,0.5), rgba(249,115,22,0) 70%)",
+  2: "radial-gradient(closest-side, rgba(251,146,60,0.55), rgba(220,38,38,0) 70%)",
+  3: "radial-gradient(closest-side, rgba(253,224,71,0.65), rgba(220,38,38,0) 70%)",
+};
+
+const SPARK_COLORS: Record<1 | 2 | 3, string> = {
+  1: "#fbbf24",
+  2: "#fb923c",
+  3: "#fde047",
+};
+
+const ALT: Record<1 | 2 | 3, string> = {
+  1: "Day 1: Ashes",
+  2: "Day 2: Fledgling",
+  3: "Day 3: True Phoenix",
+};
+
+function PhoenixArt({
+  day,
+  className,
+}: {
+  day: 1 | 2 | 3;
+  className?: string;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (imgFailed) {
+    if (day === 1) return <AshesIcon className={className} />;
+    if (day === 2) return <FledglingIcon className={className} />;
+    return <TruePhoenixIcon className={className} />;
+  }
+
+  const sparkColor = SPARK_COLORS[day];
+  return (
+    <div className={`phx-img-wrap ${className ?? ""}`}>
+      {/* halo behind */}
+      <div
+        className="phx-halo"
+        style={{ background: HALOS[day] }}
+        aria-hidden
+      />
+      {/* the image */}
+      <img
+        src={`/phoenix/day-${day}.png`}
+        alt={ALT[day]}
+        className="phx-img-bob"
+        onError={() => setImgFailed(true)}
+      />
+      {/* orbiting sparkles (Day 2/3 get a couple) */}
+      {day >= 2 && (
+        <>
+          <span
+            className="phx-orbit-spark"
+            style={{
+              top: "60%",
+              left: "20%",
+              width: "5px",
+              height: "5px",
+              background: sparkColor,
+              boxShadow: `0 0 6px ${sparkColor}`,
+              animation: "phx-spark-orbit 2.4s ease-in-out infinite",
+            }}
+            aria-hidden
+          />
+          <span
+            className="phx-orbit-spark"
+            style={{
+              top: "55%",
+              right: "18%",
+              width: "4px",
+              height: "4px",
+              background: sparkColor,
+              boxShadow: `0 0 6px ${sparkColor}`,
+              animation: "phx-spark-orbit 2.8s ease-in-out infinite 0.9s",
+            }}
+            aria-hidden
+          />
+        </>
+      )}
+      {day === 3 && (
+        <span
+          className="phx-orbit-spark"
+          style={{
+            top: "50%",
+            left: "50%",
+            width: "5px",
+            height: "5px",
+            background: "#fef3c7",
+            boxShadow: "0 0 8px #fef3c7",
+            animation: "phx-spark-orbit 2.2s ease-in-out infinite 1.5s",
+          }}
+          aria-hidden
+        />
+      )}
+    </div>
+  );
 }
