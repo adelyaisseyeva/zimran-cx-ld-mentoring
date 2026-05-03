@@ -20,12 +20,103 @@ type TopicResponse = {
   reason: string | null;
 };
 
+type CriterionTheme = {
+  border: string; // Tailwind class for left border color
+  bg: string; // soft tinted background
+  iconBg: string; // icon chip background
+  iconColor: string; // icon stroke/fill color
+  icon: React.ReactNode;
+};
+
 type CriterionInfo = {
   key: string;
   label: string;
   sublabel: string;
   description: string;
   markers: { score: 1 | 3 | 5; text: string }[];
+  theme: CriterionTheme;
+};
+
+const iconClass = "h-5 w-5";
+
+const TechIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+  </svg>
+);
+const ToneIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  </svg>
+);
+const AttentionIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+const LearningIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+    <polyline points="16 7 22 7 22 13" />
+  </svg>
+);
+const PaceIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+  </svg>
+);
+const DisciplineIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  </svg>
+);
+
+const THEMES: Record<string, CriterionTheme> = {
+  tech_proficiency: {
+    border: "border-l-4 border-l-blue-500",
+    bg: "bg-blue-50/60 dark:bg-blue-950/30",
+    iconBg: "bg-blue-100 dark:bg-blue-900/50",
+    iconColor: "text-blue-700 dark:text-blue-300",
+    icon: TechIcon,
+  },
+  tone_cascades: {
+    border: "border-l-4 border-l-pink-500",
+    bg: "bg-pink-50/60 dark:bg-pink-950/30",
+    iconBg: "bg-pink-100 dark:bg-pink-900/50",
+    iconColor: "text-pink-700 dark:text-pink-300",
+    icon: ToneIcon,
+  },
+  attention: {
+    border: "border-l-4 border-l-amber-500",
+    bg: "bg-amber-50/60 dark:bg-amber-950/30",
+    iconBg: "bg-amber-100 dark:bg-amber-900/50",
+    iconColor: "text-amber-700 dark:text-amber-300",
+    icon: AttentionIcon,
+  },
+  learning_curve: {
+    border: "border-l-4 border-l-emerald-500",
+    bg: "bg-emerald-50/60 dark:bg-emerald-950/30",
+    iconBg: "bg-emerald-100 dark:bg-emerald-900/50",
+    iconColor: "text-emerald-700 dark:text-emerald-300",
+    icon: LearningIcon,
+  },
+  productivity_pace: {
+    border: "border-l-4 border-l-cyan-500",
+    bg: "bg-cyan-50/60 dark:bg-cyan-950/30",
+    iconBg: "bg-cyan-100 dark:bg-cyan-900/50",
+    iconColor: "text-cyan-700 dark:text-cyan-300",
+    icon: PaceIcon,
+  },
+  discipline_engagement: {
+    border: "border-l-4 border-l-indigo-500",
+    bg: "bg-indigo-50/60 dark:bg-indigo-950/30",
+    iconBg: "bg-indigo-100 dark:bg-indigo-900/50",
+    iconColor: "text-indigo-700 dark:text-indigo-300",
+    icon: DisciplineIcon,
+  },
 };
 
 const CRITERIA: CriterionInfo[] = [
@@ -40,6 +131,7 @@ const CRITERIA: CriterionInfo[] = [
       { score: 3, text: "Знает базу, но иногда путает системы или шаги." },
       { score: 5, text: "Верный выбор флоу; полный BG check; уверенно юзает KB." },
     ],
+    theme: THEMES.tech_proficiency,
   },
   {
     key: "tone_cascades",
@@ -52,6 +144,7 @@ const CRITERIA: CriterionInfo[] = [
       { score: 3, text: "Copy-Paste без адаптации; эмпатия слабая." },
       { score: 5, text: "Мастерский blending каскадов; текст живой и грамотный." },
     ],
+    theme: THEMES.tone_cascades,
   },
   {
     key: "attention",
@@ -67,6 +160,7 @@ const CRITERIA: CriterionInfo[] = [
         text: "Предельно внимателен: всегда верно определяет Property и детали.",
       },
     ],
+    theme: THEMES.attention,
   },
   {
     key: "learning_curve",
@@ -79,6 +173,7 @@ const CRITERIA: CriterionInfo[] = [
       { score: 3, text: "Исправляет ошибку сейчас, но может повторить её снова." },
       { score: 5, text: "Принимает фидбэк сразу; нет повторов старых ошибок." },
     ],
+    theme: THEMES.learning_curve,
   },
   {
     key: "productivity_pace",
@@ -91,6 +186,7 @@ const CRITERIA: CriterionInfo[] = [
       { score: 3, text: "Темп чуть ниже среднего из-за частых перепроверок себя." },
       { score: 5, text: "Нормальный рабочий темп; быстро отвечает в Slack." },
     ],
+    theme: THEMES.productivity_pace,
   },
   {
     key: "discipline_engagement",
@@ -114,6 +210,7 @@ const CRITERIA: CriterionInfo[] = [
           "Четкий Break Protocol; проактивен на тренингах и в чате, своевременное подключение к синкам.",
       },
     ],
+    theme: THEMES.discipline_engagement,
   },
 ];
 
@@ -411,12 +508,19 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                 return (
                   <div
                     key={info.key}
-                    className="grid grid-cols-[160px_1fr] items-start gap-4 rounded-lg border bg-slate-50 p-4"
+                    className={`grid grid-cols-[180px_1fr] items-start gap-4 rounded-lg border ${info.theme.border} ${info.theme.bg} p-4`}
                   >
                     <div>
-                      <div className="mb-0.5 flex items-center text-sm font-medium text-slate-700">
-                        {info.label}
-                        <CriterionInfoTooltip info={info} />
+                      <div className="mb-2 flex items-center gap-2">
+                        <span
+                          className={`flex h-8 w-8 items-center justify-center rounded-md ${info.theme.iconBg} ${info.theme.iconColor}`}
+                        >
+                          {info.theme.icon}
+                        </span>
+                        <div className="flex items-center text-sm font-semibold text-slate-700">
+                          {info.label}
+                          <CriterionInfoTooltip info={info} />
+                        </div>
                       </div>
                       <div className="mb-2 text-xs text-slate-500">{info.sublabel}</div>
                       <div className="mb-1 text-xs text-slate-500">Score</div>
