@@ -13,15 +13,27 @@ type CardData = {
   scorecards: Record<number, Scorecard | undefined>;
 };
 
+type MentorOption = { id: number; full_name: string };
+
 export function MenteesPage() {
   const [view, setView] = useState<View>("detail");
   const [data, setData] = useState<CardData[] | null>(null);
+  const [mentors, setMentors] = useState<MentorOption[]>([]);
   const [waveFilter, setWaveFilter] = useState<number | "all">("all");
+  const [mentorFilter, setMentorFilter] = useState<number | "all">("all");
 
   useEffect(() => {
     (async () => {
       const mentees = await api<{ items: Mentee[] }>("/mentees");
       const allShifts = await api<{ items: Shift[] }>("/shifts");
+      const users = await api<{
+        items: { id: number; full_name: string; role: "mentor" | "admin" }[];
+      }>("/users").catch(() => ({ items: [] }));
+      setMentors(
+        users.items
+          .filter((u) => u.role === "mentor")
+          .map((u) => ({ id: u.id, full_name: u.full_name }))
+      );
       const cardData: CardData[] = await Promise.all(
         mentees.items.map(async (m) => {
           const shifts = allShifts.items.filter((s) => s.mentee_id === m.id);
@@ -51,10 +63,13 @@ export function MenteesPage() {
     )
   ).sort((a, b) => a - b);
 
-  const filtered =
-    waveFilter === "all"
-      ? data
-      : data.filter((d) => d.mentee.wave === waveFilter);
+  const filtered = data
+    .filter((d) => waveFilter === "all" || d.mentee.wave === waveFilter)
+    .filter(
+      (d) =>
+        mentorFilter === "all" ||
+        d.shifts.some((s) => s.mentor_id === mentorFilter)
+    );
   const filteredMentees = filtered.map((d) => d.mentee);
 
   return (
@@ -78,22 +93,41 @@ export function MenteesPage() {
         >
           Board
         </button>
-        <div className="ml-auto flex items-center gap-2">
-          <label className="text-sm text-slate-600">Wave:</label>
-          <select
-            value={waveFilter}
-            onChange={(e) =>
-              setWaveFilter(e.target.value === "all" ? "all" : Number(e.target.value))
-            }
-            className="rounded border px-2 py-1 text-sm"
-          >
-            <option value="all">All</option>
-            {allWaves.map((w) => (
-              <option key={w} value={w}>
-                Wave {w}
-              </option>
-            ))}
-          </select>
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-slate-600">Wave:</label>
+            <select
+              value={waveFilter}
+              onChange={(e) =>
+                setWaveFilter(e.target.value === "all" ? "all" : Number(e.target.value))
+              }
+              className="rounded border px-2 py-1 text-sm"
+            >
+              <option value="all">All</option>
+              {allWaves.map((w) => (
+                <option key={w} value={w}>
+                  Wave {w}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-slate-600">Mentor:</label>
+            <select
+              value={mentorFilter}
+              onChange={(e) =>
+                setMentorFilter(e.target.value === "all" ? "all" : Number(e.target.value))
+              }
+              className="rounded border px-2 py-1 text-sm"
+            >
+              <option value="all">All</option>
+              {mentors.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.full_name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
       {view === "cards" && <MenteesCardsView data={filtered} />}
