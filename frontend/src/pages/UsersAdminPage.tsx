@@ -105,32 +105,68 @@ export function UsersAdminPage() {
           Create user
         </button>
       </form>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-slate-600">
-            <th className="py-2">Email</th>
-            <th className="py-2">Name</th>
-            <th className="py-2">Role</th>
-            <th className="py-2">Active</th>
-            <th className="py-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((u) => (
-            <tr key={u.id} className="border-t">
-              <td className="py-2">{u.email}</td>
-              <td className="py-2">{u.full_name}</td>
-              <td className="py-2">{u.role}</td>
-              <td className="py-2">{u.is_active ? "Yes" : "No"}</td>
-              <td className="py-2">
-                <button onClick={() => toggle(u)} className="text-blue-600 hover:underline">
-                  {u.is_active ? "Deactivate" : "Activate"}
-                </button>
-              </td>
+      <UsersTable
+        title="Admins"
+        users={items.filter((u) => u.role === "admin")}
+        onToggle={toggle}
+      />
+      <div className="mt-6">
+        <UsersTable
+          title="Mentors"
+          users={items.filter((u) => u.role === "mentor")}
+          onToggle={toggle}
+        />
+      </div>
+    </div>
+  );
+}
+
+function UsersTable({
+  title,
+  users,
+  onToggle,
+}: {
+  title: string;
+  users: AdminUser[];
+  onToggle: (u: AdminUser) => void;
+}) {
+  return (
+    <div>
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+        {title}{" "}
+        <span className="ml-1 normal-case text-slate-400">({users.length})</span>
+      </h2>
+      {users.length === 0 ? (
+        <div className="text-sm text-slate-500">None.</div>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-slate-600">
+              <th className="py-2">Email</th>
+              <th className="py-2">Name</th>
+              <th className="py-2">Active</th>
+              <th className="py-2"></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id} className="border-t">
+                <td className="py-2">{u.email}</td>
+                <td className="py-2">{u.full_name}</td>
+                <td className="py-2">{u.is_active ? "Yes" : "No"}</td>
+                <td className="py-2">
+                  <button
+                    onClick={() => onToggle(u)}
+                    className="text-blue-600 hover:underline"
+                  >
+                    {u.is_active ? "Deactivate" : "Activate"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
