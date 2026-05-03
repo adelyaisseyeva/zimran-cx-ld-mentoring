@@ -313,6 +313,26 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
     }
   };
 
+  const setAllTopicResponses = async (status: "covered" | "not_covered") => {
+    if (!selectedShiftId || topics.length === 0) return;
+    setSaving(true);
+    try {
+      const updates = await Promise.all(
+        topics.map((t) =>
+          api<TopicResponse>(`/shifts/${selectedShiftId}/topic-responses`, {
+            method: "PUT",
+            body: JSON.stringify({ topic_id: t.id, status }),
+          })
+        )
+      );
+      const next: Record<number, TopicResponse> = {};
+      for (const r of updates) next[r.topic_id] = r;
+      setTopicResponses(next);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="grid grid-cols-[280px_1fr] gap-0 overflow-hidden rounded-lg bg-white shadow">
       <aside className="border-r p-4">
@@ -466,13 +486,37 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
 
             {topics.length > 0 && (
               <div className="border-t pt-5">
-                <div className="mb-3 flex items-baseline justify-between">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-lg font-semibold">
                     Day {selected.shift.day_number} checklist
                   </h2>
-                  <div className="text-sm text-slate-500">
-                    {Object.values(topicResponses).filter((r) => r.status === "covered").length}{" "}
-                    / {topics.length} covered
+                  <div className="flex items-center gap-3">
+                    {canEdit && (
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setAllTopicResponses("covered")}
+                          className="rounded bg-green-100 px-2 py-1 text-xs text-green-700 hover:bg-green-200"
+                        >
+                          ✓ Mark all covered
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAllTopicResponses("not_covered")}
+                          className="rounded bg-red-100 px-2 py-1 text-xs text-red-700 hover:bg-red-200"
+                        >
+                          ✗ Mark all not covered
+                        </button>
+                      </div>
+                    )}
+                    <div className="text-sm text-slate-500">
+                      {
+                        Object.values(topicResponses).filter(
+                          (r) => r.status === "covered"
+                        ).length
+                      }{" "}
+                      / {topics.length} covered
+                    </div>
                   </div>
                 </div>
                 <ul className="space-y-1">

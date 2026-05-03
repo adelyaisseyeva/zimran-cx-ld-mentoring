@@ -32,7 +32,7 @@ function overallPercent(scorecard: Scorecard | undefined): number | null {
 
 function percentColor(p: number): string {
   if (p > 90) return "text-green-700";
-  if (p >= 60) return "text-amber-700";
+  if (p >= 70) return "text-amber-700";
   return "text-red-700";
 }
 

@@ -34,11 +34,11 @@ function ScoreBadge({ percent }: { percent: number | null }) {
   if (percent == null) {
     return <span className="text-sm text-slate-400">—</span>;
   }
-  // green > 90%, yellow 60-90%, red < 60% (matches 1..5 thresholds: >4.5, 3..4.5, <3)
+  // green > 90%, yellow 70-90%, red < 70%
   const color =
     percent > 90
       ? "bg-green-100 text-green-700"
-      : percent >= 60
+      : percent >= 70
       ? "bg-amber-100 text-amber-700"
       : "bg-red-100 text-red-700";
   return (
