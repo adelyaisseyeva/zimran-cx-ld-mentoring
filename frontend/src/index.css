@@ -23,17 +23,15 @@ body {
   color: rgb(241 245 249); /* slate-100 */
 }
 .dark .text-slate-700 {
-  color: rgb(203 213 225); /* slate-300 */
+  color: rgb(226 232 240); /* slate-200 */
 }
 .dark .text-slate-600 {
-  color: rgb(148 163 184); /* slate-400 */
+  color: rgb(203 213 225); /* slate-300 */
 }
 .dark .text-slate-500 {
-  color: rgb(148 163 184);
+  color: rgb(203 213 225); /* slate-300 */
 }
-.dark .text-slate-400 {
-  color: rgb(100 116 139); /* slate-500 */
-}
+/* leave text-slate-400 alone — it stays mid-gray and reads OK in both modes */
 .dark .border,
 .dark .border-r,
 .dark .border-t,

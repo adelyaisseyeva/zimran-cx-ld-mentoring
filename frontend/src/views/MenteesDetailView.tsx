@@ -88,49 +88,49 @@ const AreasIcon = (
 const THEMES: Record<string, CriterionTheme> = {
   tech_proficiency: {
     border: "border-l-4 border-l-blue-500",
-    bg: "bg-blue-50/60 dark:bg-blue-950/30",
+    bg: "bg-blue-50 dark:bg-slate-800",
     iconColor: "text-blue-600 dark:text-blue-300",
     icon: TechIcon,
   },
   tone_cascades: {
     border: "border-l-4 border-l-pink-500",
-    bg: "bg-pink-50/60 dark:bg-pink-950/30",
+    bg: "bg-pink-50 dark:bg-slate-800",
     iconColor: "text-pink-600 dark:text-pink-300",
     icon: ToneIcon,
   },
   attention: {
     border: "border-l-4 border-l-amber-500",
-    bg: "bg-amber-50/60 dark:bg-amber-950/30",
+    bg: "bg-amber-50 dark:bg-slate-800",
     iconColor: "text-amber-600 dark:text-amber-300",
     icon: AttentionIcon,
   },
   learning_curve: {
     border: "border-l-4 border-l-emerald-500",
-    bg: "bg-emerald-50/60 dark:bg-emerald-950/30",
+    bg: "bg-emerald-50 dark:bg-slate-800",
     iconColor: "text-emerald-600 dark:text-emerald-300",
     icon: LearningIcon,
   },
   productivity_pace: {
     border: "border-l-4 border-l-cyan-500",
-    bg: "bg-cyan-50/60 dark:bg-cyan-950/30",
+    bg: "bg-cyan-50 dark:bg-slate-800",
     iconColor: "text-cyan-600 dark:text-cyan-300",
     icon: PaceIcon,
   },
   discipline_engagement: {
     border: "border-l-4 border-l-indigo-500",
-    bg: "bg-indigo-50/60 dark:bg-indigo-950/30",
+    bg: "bg-indigo-50 dark:bg-slate-800",
     iconColor: "text-indigo-600 dark:text-indigo-300",
     icon: DisciplineIcon,
   },
   strengths: {
     border: "border-l-4 border-l-teal-500",
-    bg: "bg-teal-50/60 dark:bg-teal-950/30",
+    bg: "bg-teal-50 dark:bg-slate-800",
     iconColor: "text-teal-600 dark:text-teal-300",
     icon: StrengthsIcon,
   },
   areas_for_improvement: {
     border: "border-l-4 border-l-rose-500",
-    bg: "bg-rose-50/60 dark:bg-rose-950/30",
+    bg: "bg-rose-50 dark:bg-slate-800",
     iconColor: "text-rose-600 dark:text-rose-300",
     icon: AreasIcon,
   },
@@ -262,6 +262,134 @@ function CriterionInfoTooltip({ info }: { info: CriterionInfo }) {
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
   return `${Number(m)}/${Number(d)}/${y}`;
+}
+
+function AISummaryBlock({
+  shiftId,
+  scorecard,
+  disabled,
+}: {
+  shiftId: number | null;
+  scorecard: Scorecard | null;
+  disabled: boolean;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [summary, setSummary] = useState<string>("");
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const generate = async () => {
+    if (!shiftId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api<{ summary: string }>(
+        `/scorecards/by-shift/${shiftId}/summary`,
+        { method: "POST" }
+      );
+      setSummary(r.summary);
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: string } };
+      setError(e.details?.detail || `Failed (${e.status})`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copy = async () => {
+    if (!summary) return;
+    await navigator.clipboard.writeText(summary);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const noContent =
+    !scorecard ||
+    (!scorecard.strengths &&
+      !scorecard.areas_for_improvement &&
+      scorecard.criteria.every((c) => !c.score && !c.comment));
+
+  return (
+    <div className="mt-6">
+      <div className="overflow-hidden rounded-xl border-2 border-violet-300 bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:border-violet-700 dark:from-slate-800 dark:to-slate-800">
+        <div className="flex items-center justify-between bg-violet-500/15 px-4 py-2 dark:bg-violet-900/40">
+          <div className="flex items-center gap-2">
+            <span className="text-violet-700 dark:text-violet-200">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-6 w-6"
+              >
+                <path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M5.6 18.4l2.1-2.1M12 18v3M16.3 16.3l2.1 2.1M18 12h3M16.3 7.7l2.1-2.1" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+            <div className="text-base font-bold text-violet-900 dark:text-violet-100">
+              AI message for the mentee
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={generate}
+              disabled={disabled || loading || noContent}
+              className="rounded bg-violet-600 px-3 py-1 text-sm font-medium text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading
+                ? "Generating…"
+                : summary
+                ? "Regenerate"
+                : "Generate"}
+            </button>
+            {summary && (
+              <button
+                type="button"
+                onClick={copy}
+                className="rounded border border-violet-300 bg-white px-3 py-1 text-sm font-medium text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:bg-slate-800 dark:text-violet-200"
+              >
+                {copied ? "Copied!" : "Copy"}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="px-4 py-3">
+          {noContent && !summary && (
+            <p className="text-sm text-slate-500">
+              Fill in some scores or notes above first — the AI uses your data
+              to draft the message.
+            </p>
+          )}
+          {error && (
+            <p className="rounded bg-red-50 p-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
+              {error}
+            </p>
+          )}
+          {summary ? (
+            <textarea
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              className="min-h-[180px] w-full rounded border bg-white px-3 py-2 text-sm leading-relaxed dark:bg-slate-900"
+              placeholder="Generated message will appear here…"
+            />
+          ) : (
+            !error &&
+            !noContent && (
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Click <span className="font-medium">Generate</span> to draft a
+                ~150-word feedback message based on your scores, notes,
+                strengths, and areas for improvement. You can edit it before
+                copying.
+              </p>
+            )
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function ExampleText({ text }: { text: string }) {
@@ -615,15 +743,19 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                 })}
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div
-                  className={`flex flex-col rounded-lg border ${THEMES.strengths.border} ${THEMES.strengths.bg} p-3`}
-                >
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className={THEMES.strengths.iconColor}>
+            </div>
+
+            <div className="mt-6 border-t pt-5">
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Summary
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="overflow-hidden rounded-xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 to-emerald-50 dark:border-teal-700 dark:from-slate-800 dark:to-slate-800">
+                  <div className="flex items-center gap-2 bg-teal-500/15 px-4 py-2 dark:bg-teal-900/40">
+                    <span className="text-teal-700 dark:text-teal-200">
                       {THEMES.strengths.icon}
                     </span>
-                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-100">
+                    <div className="text-base font-bold text-teal-900 dark:text-teal-100">
                       Strengths
                     </div>
                   </div>
@@ -631,18 +763,20 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                     disabled={!canEdit}
                     value={scorecard?.strengths ?? ""}
                     onChange={(e) => updateField("strengths", e.target.value)}
-                    placeholder={canEdit ? "What did they do well…" : "—"}
-                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
+                    placeholder={
+                      canEdit
+                        ? "What did the mentee do well? Be specific…"
+                        : "—"
+                    }
+                    className="min-h-[140px] w-full bg-white px-4 py-3 text-sm leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-50"
                   />
                 </div>
-                <div
-                  className={`flex flex-col rounded-lg border ${THEMES.areas_for_improvement.border} ${THEMES.areas_for_improvement.bg} p-3`}
-                >
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className={THEMES.areas_for_improvement.iconColor}>
+                <div className="overflow-hidden rounded-xl border-2 border-rose-300 bg-gradient-to-br from-rose-50 to-orange-50 dark:border-rose-700 dark:from-slate-800 dark:to-slate-800">
+                  <div className="flex items-center gap-2 bg-rose-500/15 px-4 py-2 dark:bg-rose-900/40">
+                    <span className="text-rose-700 dark:text-rose-200">
                       {THEMES.areas_for_improvement.icon}
                     </span>
-                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-100">
+                    <div className="text-base font-bold text-rose-900 dark:text-rose-100">
                       Areas for improvement
                     </div>
                   </div>
@@ -652,11 +786,17 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                     onChange={(e) =>
                       updateField("areas_for_improvement", e.target.value)
                     }
-                    placeholder={canEdit ? "What to work on…" : "—"}
-                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
+                    placeholder={canEdit ? "What to work on next?" : "—"}
+                    className="min-h-[140px] w-full bg-white px-4 py-3 text-sm leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-50"
                   />
                 </div>
               </div>
+
+              <AISummaryBlock
+                shiftId={selectedShiftId}
+                scorecard={scorecard}
+                disabled={!canEdit && !scorecard}
+              />
             </div>
 
             {topics.length > 0 && (

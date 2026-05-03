@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     jwt_expire_hours: int = 24
     cookie_secure: bool = False  # True in prod (HTTPS only)
     environment: str = "dev"
+    anthropic_api_key: str | None = None
 
 
 @lru_cache

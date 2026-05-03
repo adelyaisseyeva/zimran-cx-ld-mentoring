@@ -24,7 +24,9 @@
       "Bash(kill %1)",
       "Bash(curl -s http://localhost:8000/api/health)",
       "Bash(curl -i -X POST http://localhost:8000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@example.com\",\"password\":\"changeme\"}')",
-      "Bash(PGPASSWORD=mentors psql -h localhost -U mentors -d mentors -c \"SELECT 'mentees' AS t, COUNT\\(*\\) FROM mentees UNION ALL SELECT 'shifts', COUNT\\(*\\) FROM shifts UNION ALL SELECT 'users', COUNT\\(*\\) FROM users UNION ALL SELECT 'properties', COUNT\\(*\\) FROM properties;\")"
+      "Bash(PGPASSWORD=mentors psql -h localhost -U mentors -d mentors -c \"SELECT 'mentees' AS t, COUNT\\(*\\) FROM mentees UNION ALL SELECT 'shifts', COUNT\\(*\\) FROM shifts UNION ALL SELECT 'users', COUNT\\(*\\) FROM users UNION ALL SELECT 'properties', COUNT\\(*\\) FROM properties;\")",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)"
     ]
   }
 }

@@ -15,6 +15,7 @@ from app.models.shift import Shift
 from app.models.user import User, UserRole
 from app.schemas.scorecard import CriterionOut, ScorecardDraftUpdate, ScorecardOut
 from app.services.scorecard_validation import validate_for_submission
+from app.services.summary_generator import generate_summary
 
 router = APIRouter(prefix="/api/scorecards", tags=["scorecards"])
 
@@ -140,3 +141,17 @@ async def submit_scorecard(shift_id: int, user: User = Depends(current_user)):
 
     await maybe_notify_day_complete(shift.shift_date)
     return await _to_out(sc)
+
+
+@router.post("/by-shift/{shift_id}/summary")
+async def generate_scorecard_summary(shift_id: int, user: User = Depends(current_user)):
+    shift = await Shift.get_or_none(id=shift_id)
+    if shift is None:
+        raise HTTPException(status_code=404)
+    if not _can_edit(user, shift):
+        raise HTTPException(status_code=403)
+    sc = await Scorecard.get_or_none(shift_id=shift.id)
+    if sc is None:
+        raise HTTPException(status_code=404, detail="scorecard not started")
+    text = await generate_summary(sc)
+    return {"summary": text}
