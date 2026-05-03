@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import type { Mentee, Scorecard, Shift } from "../types";
 import { MenteesBoardView } from "../views/MenteesBoardView";
@@ -16,7 +17,22 @@ type CardData = {
 type MentorOption = { id: number; full_name: string };
 
 export function MenteesPage() {
-  const [view, setView] = useState<View>("detail");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialView: View =
+    searchParams.get("view") === "cards"
+      ? "cards"
+      : searchParams.get("view") === "board"
+      ? "board"
+      : "detail";
+  const [view, setViewState] = useState<View>(initialView);
+  const setView = (v: View) => {
+    setViewState(v);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("view", v);
+      return next;
+    });
+  };
   const [data, setData] = useState<CardData[] | null>(null);
   const [mentors, setMentors] = useState<MentorOption[]>([]);
   const [waveFilter, setWaveFilter] = useState<number | "all">("all");

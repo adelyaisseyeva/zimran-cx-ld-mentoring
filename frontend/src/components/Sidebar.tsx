@@ -8,6 +8,7 @@ import {
   ManageIcon,
   MenteesIcon,
   ShiftsIcon,
+  TrainingIcon,
   UsersIcon,
 } from "./icons";
 
@@ -40,6 +41,12 @@ export function Sidebar() {
   const collapsed = sidebarHidden;
   const items: NavItem[] = [
     { to: "/mentees", label: "Mentees", icon: <MenteesIcon />, visible: true },
+    {
+      to: "/training",
+      label: "Training",
+      icon: <TrainingIcon />,
+      visible: true,
+    },
     {
       to: "/my-shifts",
       label: "My shifts",

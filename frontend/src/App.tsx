@@ -11,6 +11,7 @@ import { PropertiesAdminPage } from "./pages/PropertiesAdminPage";
 import { TopicsAdminPage } from "./pages/TopicsAdminPage";
 import { UsersAdminPage } from "./pages/UsersAdminPage";
 import { MenteesAdminPage } from "./pages/MenteesAdminPage";
+import { TrainingPage } from "./pages/TrainingPage";
 import { ThemeProvider } from "./theme/ThemeContext";
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="/mentees/:menteeId" element={<MenteeDetailPage />} />
             <Route path="/shifts/:shiftId/scorecard" element={<ScorecardFormPage />} />
             <Route path="/my-shifts" element={<MyShiftsPage />} />
+            <Route path="/training" element={<TrainingPage />} />
             <Route
               path="/admin/properties"
               element={

@@ -80,6 +80,24 @@ export function ManageIcon({ className }: IconProps) {
   );
 }
 
+export function TrainingIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${baseSvg} ${className ?? ""}`}
+    >
+      <path d="M2 9l10-5 10 5-10 5z" />
+      <path d="M6 11.5V17a6 6 0 0 0 12 0v-5.5" />
+      <path d="M22 9v5" />
+    </svg>
+  );
+}
+
 export function ChevronLeftIcon({ className }: IconProps) {
   return (
     <svg
