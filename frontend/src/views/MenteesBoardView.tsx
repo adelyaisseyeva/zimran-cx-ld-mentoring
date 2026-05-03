@@ -119,7 +119,7 @@ export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
                   <div className="font-semibold">{mentee!.full_name}</div>
                   {mentee!.wave != null && (
                     <span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
-                      W{mentee!.wave}
+                      Wave {mentee!.wave}
                     </span>
                   )}
                 </div>
