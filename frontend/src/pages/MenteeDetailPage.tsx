@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import type { Mentee, Scorecard, Shift } from "../types";
 
@@ -14,6 +14,7 @@ const CRITERIA: { key: string; label: string }[] = [
 
 export function MenteeDetailPage() {
   const { menteeId } = useParams<{ menteeId: string }>();
+  const navigate = useNavigate();
   const [mentee, setMentee] = useState<Mentee | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [scorecards, setScorecards] = useState<Record<number, Scorecard | undefined>>({});
@@ -40,6 +41,19 @@ export function MenteeDetailPage() {
 
   return (
     <div className="rounded-lg bg-white p-6 shadow">
+      <div className="mb-4">
+        <button
+          type="button"
+          onClick={() => {
+            // Prefer back if there's history; otherwise fall back to /mentees.
+            if (window.history.length > 1) navigate(-1);
+            else navigate("/mentees");
+          }}
+          className="inline-flex items-center gap-1 rounded border px-3 py-1 text-sm hover:bg-slate-50"
+        >
+          ← Back to Mentees
+        </button>
+      </div>
       <header className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
           {mentee.avatar_url && (
@@ -56,12 +70,20 @@ export function MenteeDetailPage() {
             </div>
           </div>
         </div>
-        <button
-          onClick={() => window.print()}
-          className="rounded border px-3 py-2 hover:bg-slate-50"
-        >
-          Print report
-        </button>
+        <div className="flex gap-2">
+          <Link
+            to="/mentees"
+            className="rounded border px-3 py-2 hover:bg-slate-50"
+          >
+            All mentees
+          </Link>
+          <button
+            onClick={() => window.print()}
+            className="rounded border px-3 py-2 hover:bg-slate-50"
+          >
+            Print report
+          </button>
+        </div>
       </header>
 
       <div className="space-y-6">
