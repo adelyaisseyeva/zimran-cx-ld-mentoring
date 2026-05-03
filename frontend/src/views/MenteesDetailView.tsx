@@ -23,8 +23,7 @@ type TopicResponse = {
 type CriterionTheme = {
   border: string; // Tailwind class for left border color
   bg: string; // soft tinted background
-  iconBg: string; // icon chip background
-  iconColor: string; // icon stroke/fill color
+  iconColor: string; // icon stroke/fill color (no chip frame)
   icon: React.ReactNode;
 };
 
@@ -37,7 +36,7 @@ type CriterionInfo = {
   theme: CriterionTheme;
 };
 
-const iconClass = "h-5 w-5";
+const iconClass = "h-6 w-6";
 
 const TechIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
@@ -74,48 +73,66 @@ const DisciplineIcon = (
   </svg>
 );
 
+const StrengthsIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <path d="M12 2 14.5 8.5 21 9.3 16 14 17.5 21 12 17.5 6.5 21 8 14 3 9.3 9.5 8.5z" />
+  </svg>
+);
+const AreasIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={iconClass}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 7v5l3 3" />
+  </svg>
+);
+
 const THEMES: Record<string, CriterionTheme> = {
   tech_proficiency: {
     border: "border-l-4 border-l-blue-500",
     bg: "bg-blue-50/60 dark:bg-blue-950/30",
-    iconBg: "bg-blue-100 dark:bg-blue-900/50",
-    iconColor: "text-blue-700 dark:text-blue-300",
+    iconColor: "text-blue-600 dark:text-blue-300",
     icon: TechIcon,
   },
   tone_cascades: {
     border: "border-l-4 border-l-pink-500",
     bg: "bg-pink-50/60 dark:bg-pink-950/30",
-    iconBg: "bg-pink-100 dark:bg-pink-900/50",
-    iconColor: "text-pink-700 dark:text-pink-300",
+    iconColor: "text-pink-600 dark:text-pink-300",
     icon: ToneIcon,
   },
   attention: {
     border: "border-l-4 border-l-amber-500",
     bg: "bg-amber-50/60 dark:bg-amber-950/30",
-    iconBg: "bg-amber-100 dark:bg-amber-900/50",
-    iconColor: "text-amber-700 dark:text-amber-300",
+    iconColor: "text-amber-600 dark:text-amber-300",
     icon: AttentionIcon,
   },
   learning_curve: {
     border: "border-l-4 border-l-emerald-500",
     bg: "bg-emerald-50/60 dark:bg-emerald-950/30",
-    iconBg: "bg-emerald-100 dark:bg-emerald-900/50",
-    iconColor: "text-emerald-700 dark:text-emerald-300",
+    iconColor: "text-emerald-600 dark:text-emerald-300",
     icon: LearningIcon,
   },
   productivity_pace: {
     border: "border-l-4 border-l-cyan-500",
     bg: "bg-cyan-50/60 dark:bg-cyan-950/30",
-    iconBg: "bg-cyan-100 dark:bg-cyan-900/50",
-    iconColor: "text-cyan-700 dark:text-cyan-300",
+    iconColor: "text-cyan-600 dark:text-cyan-300",
     icon: PaceIcon,
   },
   discipline_engagement: {
     border: "border-l-4 border-l-indigo-500",
     bg: "bg-indigo-50/60 dark:bg-indigo-950/30",
-    iconBg: "bg-indigo-100 dark:bg-indigo-900/50",
-    iconColor: "text-indigo-700 dark:text-indigo-300",
+    iconColor: "text-indigo-600 dark:text-indigo-300",
     icon: DisciplineIcon,
+  },
+  strengths: {
+    border: "border-l-4 border-l-teal-500",
+    bg: "bg-teal-50/60 dark:bg-teal-950/30",
+    iconColor: "text-teal-600 dark:text-teal-300",
+    icon: StrengthsIcon,
+  },
+  areas_for_improvement: {
+    border: "border-l-4 border-l-rose-500",
+    bg: "bg-rose-50/60 dark:bg-rose-950/30",
+    iconColor: "text-rose-600 dark:text-rose-300",
+    icon: AreasIcon,
   },
 };
 
@@ -541,78 +558,93 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
               </dl>
             </header>
 
-            <div className="space-y-5 border-t pt-5">
-              {CRITERIA.map((info) => {
-                const c = criteriaByKey.get(info.key);
-                return (
-                  <div
-                    key={info.key}
-                    className={`grid grid-cols-[180px_1fr] items-start gap-4 rounded-lg border ${info.theme.border} ${info.theme.bg} p-4`}
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center gap-2">
-                        <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-md ${info.theme.iconBg} ${info.theme.iconColor}`}
-                        >
-                          {info.theme.icon}
-                        </span>
-                        <div className="flex items-center text-sm font-semibold text-slate-700">
-                          {info.label}
-                          <CriterionInfoTooltip info={info} />
+            <div className="border-t pt-5">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {CRITERIA.map((info) => {
+                  const c = criteriaByKey.get(info.key);
+                  return (
+                    <div
+                      key={info.key}
+                      className={`flex flex-col rounded-lg border ${info.theme.border} ${info.theme.bg} p-3`}
+                    >
+                      <div className="mb-2 flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className={info.theme.iconColor}>
+                            {info.theme.icon}
+                          </span>
+                          <div>
+                            <div className="flex items-center text-sm font-semibold text-slate-700 dark:text-slate-100">
+                              {info.label}
+                              <CriterionInfoTooltip info={info} />
+                            </div>
+                            <div className="text-[11px] leading-tight text-slate-500">
+                              {info.sublabel}
+                            </div>
+                          </div>
                         </div>
+                        <select
+                          disabled={!canEdit}
+                          value={c?.score ?? ""}
+                          onChange={(e) =>
+                            updateCriterion(info.key, {
+                              score: e.target.value === "" ? null : Number(e.target.value),
+                            })
+                          }
+                          className="rounded border bg-white px-2 py-1 text-sm disabled:cursor-not-allowed disabled:bg-slate-100"
+                          title="Score"
+                        >
+                          <option value="">—</option>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
                       </div>
-                      <div className="mb-2 text-xs text-slate-500">{info.sublabel}</div>
-                      <div className="mb-1 text-xs text-slate-500">Score</div>
-                      <select
-                        disabled={!canEdit}
-                        value={c?.score ?? ""}
-                        onChange={(e) =>
-                          updateCriterion(info.key, {
-                            score: e.target.value === "" ? null : Number(e.target.value),
-                          })
-                        }
-                        className="w-full rounded border bg-white px-2 py-1.5 disabled:cursor-not-allowed disabled:bg-slate-100"
-                      >
-                        <option value="">—</option>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <div className="mb-1 text-xs text-slate-500">Note</div>
                       <textarea
                         disabled={!canEdit}
                         value={c?.comment ?? ""}
                         onChange={(e) =>
                           updateCriterion(info.key, { comment: e.target.value })
                         }
-                        placeholder={canEdit ? "Add a detailed note…" : "—"}
-                        className="min-h-[140px] w-full rounded border bg-white px-3 py-2 leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
+                        placeholder={canEdit ? "Add a note…" : "—"}
+                        className="min-h-[80px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
                       />
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-lg border bg-slate-50 p-4">
-                  <div className="mb-1 text-sm font-medium text-slate-700">
-                    Strengths
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div
+                  className={`flex flex-col rounded-lg border ${THEMES.strengths.border} ${THEMES.strengths.bg} p-3`}
+                >
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className={THEMES.strengths.iconColor}>
+                      {THEMES.strengths.icon}
+                    </span>
+                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-100">
+                      Strengths
+                    </div>
                   </div>
                   <textarea
                     disabled={!canEdit}
                     value={scorecard?.strengths ?? ""}
                     onChange={(e) => updateField("strengths", e.target.value)}
                     placeholder={canEdit ? "What did they do well…" : "—"}
-                    className="min-h-[160px] w-full rounded border bg-white px-3 py-2 leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
+                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
                 </div>
-                <div className="rounded-lg border bg-slate-50 p-4">
-                  <div className="mb-1 text-sm font-medium text-slate-700">
-                    Areas for improvement
+                <div
+                  className={`flex flex-col rounded-lg border ${THEMES.areas_for_improvement.border} ${THEMES.areas_for_improvement.bg} p-3`}
+                >
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className={THEMES.areas_for_improvement.iconColor}>
+                      {THEMES.areas_for_improvement.icon}
+                    </span>
+                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-100">
+                      Areas for improvement
+                    </div>
                   </div>
                   <textarea
                     disabled={!canEdit}
@@ -621,7 +653,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                       updateField("areas_for_improvement", e.target.value)
                     }
                     placeholder={canEdit ? "What to work on…" : "—"}
-                    className="min-h-[160px] w-full rounded border bg-white px-3 py-2 leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
+                    className="min-h-[100px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
                 </div>
               </div>
