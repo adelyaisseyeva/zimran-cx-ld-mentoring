@@ -10,13 +10,13 @@ type MenteeCardData = {
 const dayPillColor = (status: string | undefined) => {
   switch (status) {
     case "draft":
-      return "bg-yellow-200";
+      return "bg-yellow-200 text-yellow-900 dark:bg-yellow-900/40 dark:text-yellow-200";
     case "submitted":
-      return "bg-blue-200";
+      return "bg-blue-200 text-blue-900 dark:bg-blue-900/40 dark:text-blue-200";
     case "locked":
-      return "bg-green-200";
+      return "bg-green-200 text-green-900 dark:bg-green-900/40 dark:text-green-200";
     default:
-      return "bg-slate-200";
+      return "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200";
   }
 };
 
@@ -31,9 +31,9 @@ function overallPercent(scorecard: Scorecard | undefined): number | null {
 }
 
 function percentColor(p: number): string {
-  if (p > 90) return "text-green-700";
-  if (p >= 70) return "text-amber-700";
-  return "text-red-700";
+  if (p > 90) return "text-green-800 dark:text-green-300";
+  if (p >= 70) return "text-amber-800 dark:text-amber-300";
+  return "text-red-800 dark:text-red-300";
 }
 
 export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
@@ -64,7 +64,7 @@ export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
           </div>
           <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
             {mentee.wave != null && (
-              <span className="rounded bg-purple-100 px-2 py-0.5 font-medium text-purple-700">
+              <span className="rounded bg-purple-100 px-2 py-0.5 font-medium text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">
                 Wave {mentee.wave}
               </span>
             )}

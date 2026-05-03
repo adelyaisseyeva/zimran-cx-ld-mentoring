@@ -58,6 +58,14 @@ body {
 .dark textarea::placeholder {
   color: rgb(100 116 139);
 }
+/* Light backgrounds (e.g., colored chips) keep dark text in dark mode
+   for readability — only override when the text was originally slate. */
+.dark .text-amber-700:not(.bg-slate-50):not(.bg-white) {
+  color: rgb(252 211 77); /* amber-300 */
+}
+.dark .text-blue-700 {
+  color: rgb(147 197 253); /* blue-300 */
+}
 
 @media print {
   aside,

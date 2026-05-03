@@ -37,10 +37,10 @@ function ScoreBadge({ percent }: { percent: number | null }) {
   // green > 90%, yellow 70-90%, red < 70%
   const color =
     percent > 90
-      ? "bg-green-100 text-green-700"
+      ? "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200"
       : percent >= 70
-      ? "bg-amber-100 text-amber-700"
-      : "bg-red-100 text-red-700";
+      ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+      : "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200";
   return (
     <span
       className={`inline-flex h-7 min-w-[3rem] items-center justify-center rounded-full px-2 text-sm font-semibold ${color}`}
@@ -118,7 +118,7 @@ export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
                 <div className="flex items-start justify-between">
                   <div className="font-semibold">{mentee!.full_name}</div>
                   {mentee!.wave != null && (
-                    <span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
+                    <span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">
                       Wave {mentee!.wave}
                     </span>
                   )}

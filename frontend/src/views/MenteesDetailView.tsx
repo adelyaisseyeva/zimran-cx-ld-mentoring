@@ -282,6 +282,11 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   const [topicResponses, setTopicResponses] = useState<Record<number, TopicResponse>>({});
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [openDays, setOpenDays] = useState<Record<number, boolean>>({
+    1: true,
+    2: true,
+    3: true,
+  });
 
   useEffect(() => {
     (async () => {
@@ -439,31 +444,65 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <ul className="space-y-1">
-          {rows.map(({ shift, mentee, mentor }) => (
-            <li key={shift.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedShiftId(shift.id)}
-                className={`block w-full rounded px-3 py-2 text-left ${
-                  shift.id === selectedShiftId
-                    ? "bg-blue-50"
-                    : "hover:bg-slate-50"
-                }`}
-              >
-                <div className="font-medium">{mentee!.full_name}</div>
-                <div className="text-xs text-slate-500">
-                  {mentor!.full_name} · Day {shift.day_number}
+        {rows.length === 0 ? (
+          <div className="px-3 py-2 text-sm text-slate-500">
+            No shifts to show
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {[1, 2, 3].map((day) => {
+              const dayRows = rows.filter((r) => r.shift.day_number === day);
+              if (dayRows.length === 0) return null;
+              const isOpen = openDays[day];
+              return (
+                <div key={day}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenDays((prev) => ({ ...prev, [day]: !prev[day] }))
+                    }
+                    className="flex w-full items-center justify-between rounded bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <span>
+                      Day {day}{" "}
+                      <span className="ml-1 text-xs font-normal text-slate-500">
+                        ({dayRows.length})
+                      </span>
+                    </span>
+                    <span className="text-slate-400">{isOpen ? "▾" : "▸"}</span>
+                  </button>
+                  {isOpen && (
+                    <ul className="mt-1 space-y-1">
+                      {dayRows.map(({ shift, mentee, mentor }) => {
+                        const active = shift.id === selectedShiftId;
+                        return (
+                          <li key={shift.id}>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedShiftId(shift.id)}
+                              className={`block w-full rounded px-3 py-2 text-left text-slate-900 dark:text-slate-100 ${
+                                active
+                                  ? "bg-blue-100 dark:bg-blue-900/40"
+                                  : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                              }`}
+                            >
+                              <div className="font-medium">
+                                {mentee!.full_name}
+                              </div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400">
+                                {mentor!.full_name}
+                              </div>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
-              </button>
-            </li>
-          ))}
-          {rows.length === 0 && (
-            <li className="px-3 py-2 text-sm text-slate-500">
-              No shifts to show
-            </li>
-          )}
-        </ul>
+              );
+            })}
+          </div>
+        )}
       </aside>
 
       <section className="p-8">
