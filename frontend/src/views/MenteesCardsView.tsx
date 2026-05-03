@@ -36,6 +36,135 @@ function percentColor(p: number): string {
   return "text-red-800 dark:text-red-300";
 }
 
+function dotFill(p: number): string {
+  if (p > 90) return "rgb(22 163 74)"; // green-600
+  if (p >= 70) return "rgb(217 119 6)"; // amber-600
+  return "rgb(220 38 38)"; // red-600
+}
+
+function TrendLine({
+  values,
+}: {
+  values: (number | null)[]; // [d1, d2, d3], 0-100 or null
+}) {
+  const W = 240;
+  const H = 56;
+  const PAD_X = 14;
+  const PAD_TOP = 10;
+  const PAD_BOTTOM = 18;
+  const xs = [PAD_X, W / 2, W - PAD_X];
+  const yFor = (p: number) =>
+    H - PAD_BOTTOM - (Math.max(0, Math.min(100, p)) / 100) * (H - PAD_TOP - PAD_BOTTOM);
+
+  const points = values.map((v, i) =>
+    v == null ? null : { x: xs[i], y: yFor(v), v }
+  );
+  const linePoints = points.filter(
+    (p): p is { x: number; y: number; v: number } => p !== null
+  );
+
+  // Trend direction (first → last)
+  const first = linePoints[0];
+  const last = linePoints[linePoints.length - 1];
+  const delta = first && last ? last.v - first.v : 0;
+  const trendIcon = delta > 1 ? "↗" : delta < -1 ? "↘" : "→";
+  const trendColor =
+    delta > 1
+      ? "text-green-600 dark:text-green-400"
+      : delta < -1
+      ? "text-red-600 dark:text-red-400"
+      : "text-slate-500";
+
+  return (
+    <div className="flex items-end justify-between">
+      <svg
+        width={W}
+        height={H}
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full text-slate-300 dark:text-slate-600"
+      >
+        {/* Reference line at 70% */}
+        <line
+          x1={PAD_X}
+          y1={yFor(70)}
+          x2={W - PAD_X}
+          y2={yFor(70)}
+          stroke="currentColor"
+          strokeDasharray="2 3"
+          strokeWidth="1"
+        />
+        {/* Trend line */}
+        {linePoints.length >= 2 && (
+          <polyline
+            points={linePoints.map((p) => `${p.x},${p.y}`).join(" ")}
+            fill="none"
+            stroke="rgb(99 102 241)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+        {/* Day-number labels */}
+        {[1, 2, 3].map((d, i) => (
+          <text
+            key={`lbl-${d}`}
+            x={xs[i]}
+            y={H - 4}
+            textAnchor="middle"
+            fontSize="10"
+            fill="currentColor"
+          >
+            D{d}
+          </text>
+        ))}
+        {/* Points */}
+        {points.map((p, i) =>
+          p ? (
+            <g key={i}>
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r="5"
+                fill={dotFill(p.v)}
+                stroke="white"
+                strokeWidth="1.5"
+              />
+              <text
+                x={p.x}
+                y={p.y - 9}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="600"
+                fill={dotFill(p.v)}
+              >
+                {p.v}%
+              </text>
+            </g>
+          ) : (
+            <circle
+              key={i}
+              cx={xs[i]}
+              cy={H - PAD_BOTTOM}
+              r="3"
+              fill="currentColor"
+              opacity="0.3"
+            />
+          )
+        )}
+      </svg>
+      {linePoints.length >= 2 && (
+        <div className={`ml-2 shrink-0 text-sm font-semibold ${trendColor}`}>
+          {trendIcon}
+          <span className="ml-0.5">
+            {delta > 0 ? "+" : ""}
+            {delta}%
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -93,6 +222,20 @@ export function MenteesCardsView({ data }: { data: MenteeCardData[] }) {
               );
             })}
           </div>
+          {(() => {
+            const dayValues = [1, 2, 3].map((day) => {
+              const shift = shifts.find((s) => s.day_number === day);
+              const sc = shift ? scorecards[shift.id] : undefined;
+              return overallPercent(sc);
+            });
+            const filled = dayValues.filter((v): v is number => v != null).length;
+            if (filled === 0) return null;
+            return (
+              <div className="mt-2">
+                <TrendLine values={dayValues} />
+              </div>
+            );
+          })()}
         </Link>
       ))}
     </div>
