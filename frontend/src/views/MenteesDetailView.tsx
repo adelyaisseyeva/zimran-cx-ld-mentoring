@@ -693,7 +693,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                   return (
                     <div
                       key={info.key}
-                      className={`flex flex-col rounded-lg border ${info.theme.border} ${info.theme.bg} p-3`}
+                      className={`criterion-tile flex flex-col rounded-lg border ${info.theme.border} ${info.theme.bg} p-3`}
                     >
                       <div className="mb-2 flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -701,11 +701,11 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                             {info.theme.icon}
                           </span>
                           <div>
-                            <div className="flex items-center text-sm font-semibold text-slate-700 dark:text-slate-100">
+                            <div className="criterion-label flex items-center text-sm font-semibold">
                               {info.label}
                               <CriterionInfoTooltip info={info} />
                             </div>
-                            <div className="text-[11px] leading-tight text-slate-500">
+                            <div className="criterion-sublabel text-[11px] leading-tight">
                               {info.sublabel}
                             </div>
                           </div>
@@ -718,7 +718,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                               score: e.target.value === "" ? null : Number(e.target.value),
                             })
                           }
-                          className="rounded border bg-white px-2 py-1 text-sm disabled:cursor-not-allowed disabled:bg-slate-100"
+                          className="criterion-input rounded border bg-white px-2 py-1 text-sm disabled:cursor-not-allowed disabled:bg-slate-100"
                           title="Score"
                         >
                           <option value="">—</option>
@@ -736,7 +736,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                           updateCriterion(info.key, { comment: e.target.value })
                         }
                         placeholder={canEdit ? "Add a note…" : "—"}
-                        className="min-h-[80px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
+                        className="criterion-input min-h-[80px] w-full rounded border bg-white px-2 py-1.5 text-xs leading-snug disabled:cursor-not-allowed disabled:bg-slate-100"
                       />
                     </div>
                   );
