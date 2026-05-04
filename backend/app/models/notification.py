@@ -6,6 +6,8 @@ from tortoise.models import Model
 
 class NotificationType(str, Enum):
     DAY_ALL_SUBMITTED = "day_all_submitted"
+    SCORECARD_SUBMITTED = "scorecard_submitted"
+    SCORECARD_EDITED_AFTER_SUBMIT = "scorecard_edited_after_submit"
 
 
 class Notification(Model):

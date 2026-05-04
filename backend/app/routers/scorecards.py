@@ -59,13 +59,9 @@ async def get_by_shift(shift_id: int, user: User = Depends(current_user)):
     shift = await Shift.get_or_none(id=shift_id)
     if shift is None:
         raise HTTPException(status_code=404)
-    # Assigned mentor and admins lazily create the scorecard; other mentors read-only.
-    if user.role == UserRole.ADMIN or shift.mentor_id == user.id:
-        sc = await _get_or_create(shift, user)
-    else:
-        sc = await Scorecard.get_or_none(shift_id=shift.id)
-        if sc is None:
-            raise HTTPException(status_code=404)
+    # Any mentor or admin sees the same scaffold; only the assigned mentor
+    # (or an admin) can edit via PATCH/submit.
+    sc = await _get_or_create(shift, user)
     return await _to_out(sc)
 
 
@@ -91,6 +87,7 @@ async def update_draft(
         raise HTTPException(status_code=404)
     if sc.status == ScorecardStatus.LOCKED:
         raise HTTPException(status_code=409, detail="scorecard is locked")
+    was_submitted = sc.status == ScorecardStatus.SUBMITTED
     if body.strengths is not None:
         sc.strengths = body.strengths
     if body.areas_for_improvement is not None:
@@ -108,6 +105,12 @@ async def update_draft(
             if incoming.comment is not None:
                 crit.comment = incoming.comment
             await crit.save()
+    if was_submitted:
+        from app.services.notification_trigger import (
+            notify_scorecard_edited_after_submit,
+        )
+
+        await notify_scorecard_edited_after_submit(sc, user)
     return await _to_out(sc)
 
 
@@ -132,13 +135,20 @@ async def submit_scorecard(shift_id: int, user: User = Depends(current_user)):
                 "errors": [{"field": e.field, "message": e.message} for e in errors],
             },
         )
+    just_submitted = False
     if sc.status == ScorecardStatus.DRAFT:
         sc.status = ScorecardStatus.SUBMITTED
         sc.submitted_at = datetime.now(timezone.utc)
         await sc.save()
-    # Trigger day-complete notification check (sync path)
-    from app.services.notification_trigger import maybe_notify_day_complete
+        just_submitted = True
+    # Trigger notifications (sync path)
+    from app.services.notification_trigger import (
+        maybe_notify_day_complete,
+        notify_scorecard_submitted,
+    )
 
+    if just_submitted:
+        await notify_scorecard_submitted(sc, user)
     await maybe_notify_day_complete(shift.shift_date)
     return await _to_out(sc)
 

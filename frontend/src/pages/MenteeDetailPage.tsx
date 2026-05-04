@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import type { Mentee, Scorecard, Shift } from "../types";
 import { PhoenixForDay, currentMentoringDay } from "../components/PhoenixIcons";
+import { CRITERIA, THEMES } from "../views/MenteesDetailView";
 
 const DAY_TITLES: Record<1 | 2 | 3, string> = {
   1: "Ashes",
@@ -10,15 +11,54 @@ const DAY_TITLES: Record<1 | 2 | 3, string> = {
   3: "True Phoenix",
 };
 
-const CRITERIA: { key: string; label: string }[] = [
-  { key: "tech_proficiency", label: "Tech Proficiency" },
-  { key: "tone_cascades", label: "Tone & Cascades" },
-  { key: "attention", label: "Attention" },
-  { key: "learning_curve", label: "Learning Curve" },
-  { key: "productivity_pace", label: "Productivity & Pace" },
-  { key: "discipline_engagement", label: "Discipline & Engagement" },
-];
+function dayPercent(sc: Scorecard | undefined): number | null {
+  if (!sc) return null;
+  const scores = sc.criteria
+    .map((c) => c.score)
+    .filter((s): s is number => s != null);
+  if (scores.length === 0) return null;
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  return Math.round((avg / 5) * 100);
+}
 
+function scoreToPercent(score: number | null | undefined): number | null {
+  if (score == null) return null;
+  return Math.round((score / 5) * 100);
+}
+
+function percentColor(p: number | null): string {
+  if (p == null) return "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300";
+  if (p > 90) return "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200";
+  if (p >= 70) return "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200";
+  return "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200";
+}
+
+function ScoreBadge({
+  percent,
+  score,
+  size = "md",
+}: {
+  percent: number | null;
+  score: number | null | undefined;
+  size?: "sm" | "md";
+}) {
+  const cls =
+    size === "sm"
+      ? "h-7 min-w-[3.5rem] px-2 text-xs"
+      : "h-9 min-w-[5rem] px-3 text-sm";
+  return (
+    <span
+      className={`inline-flex items-center justify-center rounded-full font-semibold ${cls} ${percentColor(
+        percent
+      )}`}
+    >
+      {percent != null ? `${percent}%` : "—"}
+      {score != null && (
+        <span className="ml-1 opacity-70">· {score}/5</span>
+      )}
+    </span>
+  );
+}
 
 export function MenteeDetailPage() {
   const { menteeId } = useParams<{ menteeId: string }>();
@@ -94,68 +134,124 @@ export function MenteeDetailPage() {
         </div>
       </header>
 
-      <div className="space-y-6">
+      <div className="space-y-8">
         {[1, 2, 3].map((day) => {
           const shift = shifts.find((s) => s.day_number === day);
           const sc = shift ? scorecards[shift.id] : undefined;
           const byKey = new Map(
             (sc?.criteria ?? []).map((c) => [c.criterion_key, c])
           );
+          const dayPct = dayPercent(sc);
           return (
-            <section key={day} className="border-t pt-4">
-              <h2 className="mb-2 text-lg font-semibold">
-                Day {day}
-                {shift ? (
-                  <span className="ml-2 text-sm text-slate-500">
-                    {shift.shift_date} · status: {sc?.status ?? "not started"}
-                  </span>
-                ) : (
-                  <span className="ml-2 text-sm text-slate-500">
-                    no shift assigned
-                  </span>
-                )}
-              </h2>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-slate-600">
-                    <th className="py-1 w-1/3">Criterion</th>
-                    <th className="py-1 w-16">Score</th>
-                    <th className="py-1">Comment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CRITERIA.map(({ key, label }) => {
-                    const c = byKey.get(key);
-                    return (
-                      <tr key={key} className="border-t align-top">
-                        <td className="py-2 font-medium">{label}</td>
-                        <td className="py-2">{c?.score ?? "—"}</td>
-                        <td className="py-2 whitespace-pre-wrap">
-                          {c?.comment || (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              <div className="mt-3">
-                <div className="font-medium">Strengths</div>
-                <p className="whitespace-pre-wrap text-slate-700">
-                  {sc?.strengths || (
-                    <span className="text-slate-400">—</span>
-                  )}
-                </p>
+            <section key={day} className="border-t pt-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <PhoenixForDay day={day as 1 | 2 | 3} className="h-10 w-10" />
+                  <div>
+                    <h2 className="text-lg font-semibold">
+                      Day {day} ·{" "}
+                      <span className="text-slate-500">
+                        {DAY_TITLES[day as 1 | 2 | 3]}
+                      </span>
+                    </h2>
+                    <div className="text-sm text-slate-500">
+                      {shift ? (
+                        <>
+                          {shift.shift_date} · status:{" "}
+                          {sc?.status ?? "not started"}
+                        </>
+                      ) : (
+                        "no shift assigned"
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <ScoreBadge percent={dayPct} score={null} />
               </div>
-              <div className="mt-2">
-                <div className="font-medium">Areas for improvement</div>
-                <p className="whitespace-pre-wrap text-slate-700">
-                  {sc?.areas_for_improvement || (
-                    <span className="text-slate-400">—</span>
-                  )}
-                </p>
-              </div>
+
+              {shift ? (
+                <>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {CRITERIA.map((info) => {
+                      const c = byKey.get(info.key);
+                      const pct = scoreToPercent(c?.score);
+                      return (
+                        <div
+                          key={info.key}
+                          className={`criterion-tile flex flex-col rounded-lg border ${info.theme.border} ${info.theme.bg} p-3`}
+                        >
+                          <div className="mb-2 flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className={info.theme.iconColor}>
+                                {info.theme.icon}
+                              </span>
+                              <div>
+                                <div className="criterion-label text-sm font-semibold">
+                                  {info.label}
+                                </div>
+                                <div className="criterion-sublabel text-[11px] leading-tight">
+                                  {info.sublabel}
+                                </div>
+                              </div>
+                            </div>
+                            <ScoreBadge
+                              percent={pct}
+                              score={c?.score ?? null}
+                              size="sm"
+                            />
+                          </div>
+                          <div className="criterion-input min-h-[40px] whitespace-pre-wrap rounded bg-white/70 px-2 py-1.5 text-xs leading-snug dark:bg-slate-900/40">
+                            {c?.comment || (
+                              <span className="text-slate-400">No notes</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div
+                      className={`criterion-tile flex flex-col rounded-lg border ${THEMES.strengths.border} ${THEMES.strengths.bg} p-3`}
+                    >
+                      <div className="mb-2 flex items-center gap-2">
+                        <span className={THEMES.strengths.iconColor}>
+                          {THEMES.strengths.icon}
+                        </span>
+                        <div className="criterion-label text-sm font-bold">
+                          Strengths
+                        </div>
+                      </div>
+                      <div className="criterion-input min-h-[60px] whitespace-pre-wrap rounded bg-white/70 px-3 py-2 text-sm leading-relaxed dark:bg-slate-900/40">
+                        {sc?.strengths || (
+                          <span className="text-slate-400">No notes</span>
+                        )}
+                      </div>
+                    </div>
+                    <div
+                      className={`criterion-tile flex flex-col rounded-lg border ${THEMES.areas_for_improvement.border} ${THEMES.areas_for_improvement.bg} p-3`}
+                    >
+                      <div className="mb-2 flex items-center gap-2">
+                        <span className={THEMES.areas_for_improvement.iconColor}>
+                          {THEMES.areas_for_improvement.icon}
+                        </span>
+                        <div className="criterion-label text-sm font-bold">
+                          Areas for improvement
+                        </div>
+                      </div>
+                      <div className="criterion-input min-h-[60px] whitespace-pre-wrap rounded bg-white/70 px-3 py-2 text-sm leading-relaxed dark:bg-slate-900/40">
+                        {sc?.areas_for_improvement || (
+                          <span className="text-slate-400">No notes</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700">
+                  No shift assigned for this day yet.
+                </div>
+              )}
             </section>
           );
         })}

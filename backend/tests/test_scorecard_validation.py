@@ -4,10 +4,10 @@ from app.models.mentee import Mentee
 from app.models.property import Property
 from app.models.scorecard import CRITERION_KEYS, CriterionKey, Scorecard, ScorecardCriterion
 from app.models.shift import Shift
-from app.models.topic import Topic, TopicResponse, TopicResponseStatus
+from app.models.topic import Topic
 from app.models.user import User, UserRole
 from app.services.scorecard_validation import (
-    SubmissionValidationError,
+    SubmissionValidationError,  # noqa: F401  # re-exported helper
     validate_for_submission,
 )
 
@@ -61,24 +61,10 @@ async def test_fails_when_criterion_missing_comment():
     assert any(e.field.startswith("criteria.") for e in errors)
 
 
-async def test_fails_when_active_topic_unanswered():
-    sc, shift, mentor = await _scorecard_with_all_criteria_filled()
+async def test_topic_checklist_is_not_required_for_submission():
+    """Day-checklist topics are informational; submission must succeed even
+    if some active topics for the day haven't been answered yet."""
+    sc, _shift, _mentor = await _scorecard_with_all_criteria_filled()
     await Topic.create(day_number=1, label="Refund", display_order=1)
-    errors = await validate_for_submission(sc)
-    assert any(e.field == "topic_responses" for e in errors)
-
-
-async def test_passes_with_all_topics_responded():
-    sc, shift, mentor = await _scorecard_with_all_criteria_filled()
-    topic = await Topic.create(day_number=1, label="Refund", display_order=1)
-    from datetime import datetime, timezone
-
-    await TopicResponse.create(
-        shift=shift,
-        topic=topic,
-        status=TopicResponseStatus.COVERED,
-        responded_by=mentor,
-        responded_at=datetime.now(timezone.utc),
-    )
     errors = await validate_for_submission(sc)
     assert errors == []

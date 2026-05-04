@@ -14,9 +14,11 @@ const COLUMN_LABELS: Record<Column, string> = {
 
 function classify(scorecard: Scorecard | undefined): Column {
   if (!scorecard) return "not_started";
-  if (scorecard.status === "locked") return "done";
+  if (scorecard.status === "submitted" || scorecard.status === "locked") {
+    return "done";
+  }
   const filled = scorecard.criteria.filter((c) => c.score != null).length;
-  if (scorecard.status === "submitted" || filled > 0) return "in_progress";
+  if (filled > 0) return "in_progress";
   return "not_started";
 }
 
@@ -50,7 +52,13 @@ function ScoreBadge({ percent }: { percent: number | null }) {
   );
 }
 
-export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
+export function MenteesBoardView({
+  mentees,
+  mentorFilter = "all",
+}: {
+  mentees: Mentee[];
+  mentorFilter?: number | "all";
+}) {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [mentors, setMentors] = useState<AdminUser[]>([]);
   const [scorecards, setScorecards] = useState<Record<number, Scorecard | undefined>>({});
@@ -77,6 +85,7 @@ export function MenteesBoardView({ mentees }: { mentees: Mentee[] }) {
   const mentorById = new Map(mentors.map((u) => [u.id, u]));
 
   const cards = shifts
+    .filter((s) => mentorFilter === "all" || s.mentor_id === mentorFilter)
     .map((s) => ({
       shift: s,
       mentee: menteeById.get(s.mentee_id),

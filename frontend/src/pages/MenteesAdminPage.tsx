@@ -1,6 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { Mentee, Property, Shift } from "../types";
+
+function groupByWave(list: Mentee[]): Array<[number | null, Mentee[]]> {
+  const map = new Map<number | null, Mentee[]>();
+  for (const m of list) {
+    const w = m.wave ?? null;
+    if (!map.has(w)) map.set(w, []);
+    map.get(w)!.push(m);
+  }
+  return Array.from(map.entries()).sort(([a], [b]) => {
+    if (a === null && b === null) return 0;
+    if (a === null) return 1;
+    if (b === null) return -1;
+    return a - b;
+  });
+}
+
+function waveLabel(wave: number | null): string {
+  return wave != null ? `Wave ${wave}` : "Without wave";
+}
 
 type AdminUser = { id: number; full_name: string; role: "mentor" | "admin" };
 
@@ -35,6 +54,11 @@ export function MenteesAdminPage() {
     wave: "" as string | number,
     property_id: 0,
   });
+  const [editingShiftId, setEditingShiftId] = useState<number | null>(null);
+  const [shiftEditForm, setShiftEditForm] = useState<{
+    shift_date: string;
+    mentor_id: number;
+  }>({ shift_date: "", mentor_id: 0 });
   const [addMenteeOpen, setAddMenteeOpen] = useState(false);
   const [assignShiftOpen, setAssignShiftOpen] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
@@ -171,6 +195,38 @@ export function MenteesAdminPage() {
     }
   };
 
+  const startEditShift = (s: Shift) => {
+    setEditingShiftId(s.id);
+    setShiftEditForm({ shift_date: s.shift_date, mentor_id: s.mentor_id });
+    setShiftError(null);
+  };
+
+  const cancelEditShift = () => {
+    setEditingShiftId(null);
+    setShiftError(null);
+  };
+
+  const saveEditShift = async () => {
+    if (editingShiftId === null) return;
+    setShiftError(null);
+    try {
+      await api(`/shifts/${editingShiftId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          shift_date: shiftEditForm.shift_date,
+          mentor_id: shiftEditForm.mentor_id,
+        }),
+      });
+      setEditingShiftId(null);
+      await load();
+    } catch (err) {
+      const e = err as { status: number; details?: { detail?: unknown } };
+      setShiftError(
+        `Update failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+      );
+    }
+  };
+
   const deleteMentee = async (m: Mentee) => {
     if (!window.confirm(`Delete ${m.full_name}? This also hides their shifts.`)) {
       return;
@@ -187,38 +243,88 @@ export function MenteesAdminPage() {
     }
   };
 
-  const archiveMentee = async (m: Mentee) => {
+  const archiveWave = async (wave: number | null, list: Mentee[]) => {
+    const label = waveLabel(wave);
     if (
       !window.confirm(
-        `Archive ${m.full_name}? Their shifts and scorecards will be preserved but they'll be hidden from the active workspace.`
+        `Archive ${label}? This will archive ${list.length} mentee${
+          list.length === 1 ? "" : "s"
+        }. Their shifts and scorecards are preserved but they'll be hidden from the active workspace.`
       )
     ) {
       return;
     }
     setMenteeError(null);
-    try {
-      await api(`/mentees/${m.id}/archive`, { method: "POST" });
-      await load();
-    } catch (err) {
-      const e = err as { status: number; details?: { detail?: unknown } };
-      setMenteeError(
-        `Archive failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
-      );
+    const failures: string[] = [];
+    await Promise.all(
+      list.map(async (m) => {
+        try {
+          await api(`/mentees/${m.id}/archive`, { method: "POST" });
+        } catch (err) {
+          const e = err as { status: number; details?: { detail?: unknown } };
+          failures.push(
+            `${m.full_name}: ${JSON.stringify(e.details?.detail ?? e)}`
+          );
+        }
+      })
+    );
+    await load();
+    if (failures.length > 0) {
+      setMenteeError(`Archive failed for some: ${failures.join("; ")}`);
     }
   };
 
-  const unarchiveMentee = async (m: Mentee) => {
+  const unarchiveWave = async (_wave: number | null, list: Mentee[]) => {
     setMenteeError(null);
-    try {
-      await api(`/mentees/${m.id}/unarchive`, { method: "POST" });
-      await load();
-    } catch (err) {
-      const e = err as { status: number; details?: { detail?: unknown } };
-      setMenteeError(
-        `Unarchive failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
-      );
+    const failures: string[] = [];
+    await Promise.all(
+      list.map(async (m) => {
+        try {
+          await api(`/mentees/${m.id}/unarchive`, { method: "POST" });
+        } catch (err) {
+          const e = err as { status: number; details?: { detail?: unknown } };
+          failures.push(
+            `${m.full_name}: ${JSON.stringify(e.details?.detail ?? e)}`
+          );
+        }
+      })
+    );
+    await load();
+    if (failures.length > 0) {
+      setMenteeError(`Unarchive failed for some: ${failures.join("; ")}`);
     }
   };
+
+  const activeWaves = useMemo(() => groupByWave(mentees), [mentees]);
+  const archivedWaves = useMemo(
+    () => groupByWave(archivedMentees),
+    [archivedMentees]
+  );
+
+  const groupedShifts = useMemo(() => {
+    const byMentor = new Map<number, Map<string, Shift[]>>();
+    for (const s of shifts) {
+      if (!byMentor.has(s.mentor_id)) byMentor.set(s.mentor_id, new Map());
+      const byDate = byMentor.get(s.mentor_id)!;
+      if (!byDate.has(s.shift_date)) byDate.set(s.shift_date, []);
+      byDate.get(s.shift_date)!.push(s);
+    }
+    const mentorIdsSorted = Array.from(byMentor.keys()).sort((a, b) => {
+      const an = mentors.find((u) => u.id === a)?.full_name ?? `#${a}`;
+      const bn = mentors.find((u) => u.id === b)?.full_name ?? `#${b}`;
+      return an.localeCompare(bn);
+    });
+    return mentorIdsSorted.map((mentor_id) => {
+      const byDate = byMentor.get(mentor_id)!;
+      const dates = Array.from(byDate.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, list]) => ({
+          date,
+          items: list.slice().sort((a, b) => a.day_number - b.day_number),
+        }));
+      return { mentor_id, dates };
+    });
+  }, [shifts, mentors]);
 
   return (
     <div className="space-y-6">
@@ -283,112 +389,134 @@ export function MenteesAdminPage() {
         )}
 
         {mentees.length > 0 && (
-          <ul className="divide-y border-t px-6 py-2 text-sm">
-            {mentees.map((m) => (
-              <li key={m.id} className="py-2">
-                {editingId === m.id ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      placeholder="Full name"
-                      value={editForm.full_name}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, full_name: e.target.value })
-                      }
-                      className="rounded border px-3 py-2"
-                    />
-                    <input
-                      type="date"
-                      value={editForm.mentoring_start_date}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          mentoring_start_date: e.target.value,
-                        })
-                      }
-                      className="rounded border px-3 py-2"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      placeholder="Wave #"
-                      value={editForm.wave}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, wave: e.target.value })
-                      }
-                      className="rounded border px-3 py-2"
-                    />
-                    <select
-                      value={editForm.property_id}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          property_id: Number(e.target.value),
-                        })
-                      }
-                      className="rounded border px-3 py-2"
-                    >
-                      <option value="">Product…</option>
-                      {properties.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="col-span-2 flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={cancelEdit}
-                        className="rounded border px-3 py-1 text-slate-600 hover:bg-slate-50"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={saveEdit}
-                        className="rounded bg-blue-600 px-3 py-1 text-white"
-                      >
-                        Save
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between">
-                    <span>
-                      <span className="font-medium">{m.full_name}</span>
-                      <span className="ml-2 text-slate-500">
-                        {m.property.name}
-                        {m.wave != null && <> · Wave {m.wave}</>} · started{" "}
-                        {m.mentoring_start_date}
-                      </span>
+          <div className="border-t px-6 py-3 text-sm">
+            {activeWaves.map(([wave, list]) => (
+              <div
+                key={wave ?? "none"}
+                className="mb-4 rounded-lg border border-slate-200 dark:border-slate-700"
+              >
+                <div className="flex items-center justify-between rounded-t-lg bg-slate-50 px-4 py-2 dark:bg-slate-900">
+                  <h3 className="font-semibold">
+                    {waveLabel(wave)}
+                    <span className="ml-2 text-xs font-normal text-slate-500">
+                      ({list.length} mentee{list.length === 1 ? "" : "s"})
                     </span>
-                    <span className="flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(m)}
-                        className="text-blue-600 hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => archiveMentee(m)}
-                        className="text-amber-600 hover:underline"
-                      >
-                        Archive
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteMentee(m)}
-                        className="text-red-600 hover:underline"
-                      >
-                        Delete
-                      </button>
-                    </span>
-                  </div>
-                )}
-              </li>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => archiveWave(wave, list)}
+                    className="rounded border border-amber-300 px-3 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900/30"
+                  >
+                    Archive
+                  </button>
+                </div>
+                <ul className="divide-y">
+                  {list.map((m) => (
+                    <li key={m.id} className="px-4 py-2">
+                      {editingId === m.id ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            placeholder="Full name"
+                            value={editForm.full_name}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                full_name: e.target.value,
+                              })
+                            }
+                            className="rounded border px-3 py-2"
+                          />
+                          <input
+                            type="date"
+                            value={editForm.mentoring_start_date}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                mentoring_start_date: e.target.value,
+                              })
+                            }
+                            className="rounded border px-3 py-2"
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            placeholder="Wave #"
+                            value={editForm.wave}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                wave: e.target.value,
+                              })
+                            }
+                            className="rounded border px-3 py-2"
+                          />
+                          <select
+                            value={editForm.property_id}
+                            onChange={(e) =>
+                              setEditForm({
+                                ...editForm,
+                                property_id: Number(e.target.value),
+                              })
+                            }
+                            className="rounded border px-3 py-2"
+                          >
+                            <option value="">Product…</option>
+                            {properties.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="col-span-2 flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelEdit}
+                              className="rounded border px-3 py-1 text-slate-600 hover:bg-slate-50"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={saveEdit}
+                              className="rounded bg-blue-600 px-3 py-1 text-white"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between">
+                          <span>
+                            <span className="font-medium">{m.full_name}</span>
+                            <span className="ml-2 text-slate-500">
+                              {m.property.name} · started{" "}
+                              {m.mentoring_start_date}
+                            </span>
+                          </span>
+                          <span className="flex gap-3">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(m)}
+                              className="text-blue-600 hover:underline"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteMentee(m)}
+                              className="text-red-600 hover:underline"
+                            >
+                              Delete
+                            </button>
+                          </span>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
@@ -478,33 +606,128 @@ export function MenteesAdminPage() {
 
         {shifts.length > 0 && (
           <div className="mt-6">
-            <h3 className="mb-2 text-sm font-semibold text-slate-600">
+            <h3 className="mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
               Existing shifts
             </h3>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-slate-500">
-                  <th className="py-1">Mentee</th>
-                  <th className="py-1">Day</th>
-                  <th className="py-1">Date</th>
-                  <th className="py-1">Mentor</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shifts.map((s) => {
-                  const mentee = mentees.find((m) => m.id === s.mentee_id);
-                  const mentor = mentors.find((m) => m.id === s.mentor_id);
-                  return (
-                    <tr key={s.id} className="border-t">
-                      <td className="py-1">{mentee?.full_name ?? `#${s.mentee_id}`}</td>
-                      <td className="py-1">Day {s.day_number}</td>
-                      <td className="py-1">{s.shift_date}</td>
-                      <td className="py-1">{mentor?.full_name ?? `#${s.mentor_id}`}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="space-y-3 text-sm">
+              {groupedShifts.map(({ mentor_id, dates }) => {
+                const mentor = mentors.find((u) => u.id === mentor_id);
+                const totalCount = dates.reduce(
+                  (sum, d) => sum + d.items.length,
+                  0
+                );
+                return (
+                  <div
+                    key={mentor_id}
+                    className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
+                  >
+                    <div className="flex items-center justify-between bg-slate-50 px-4 py-2 dark:bg-slate-900">
+                      <div>
+                        <span className="font-semibold">
+                          {mentor?.full_name ?? `#${mentor_id}`}
+                        </span>
+                        <span className="ml-2 text-xs font-normal text-slate-500">
+                          ({totalCount} shift{totalCount === 1 ? "" : "s"})
+                        </span>
+                      </div>
+                    </div>
+                    <div className="divide-y divide-slate-200 dark:divide-slate-700">
+                      {dates.map(({ date, items }) => (
+                        <div key={date}>
+                          <div className="bg-slate-50/60 px-4 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
+                            {date}
+                            <span className="ml-1 font-normal normal-case text-slate-400">
+                              ({items.length})
+                            </span>
+                          </div>
+                          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+                            {items.map((s) => {
+                              const mentee = mentees.find(
+                                (m) => m.id === s.mentee_id
+                              );
+                              const isEditing = editingShiftId === s.id;
+                              return (
+                                <li
+                                  key={s.id}
+                                  className="flex flex-wrap items-center gap-3 px-4 py-2"
+                                >
+                                  <span className="inline-flex h-6 w-12 shrink-0 items-center justify-center rounded bg-blue-100 text-xs font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-200">
+                                    Day {s.day_number}
+                                  </span>
+                                  <span className="min-w-[8rem] flex-1 font-medium">
+                                    {mentee?.full_name ?? `#${s.mentee_id}`}
+                                  </span>
+                                  {isEditing && (
+                                    <span className="flex flex-wrap items-center gap-2">
+                                      <input
+                                        type="date"
+                                        value={shiftEditForm.shift_date}
+                                        onChange={(e) =>
+                                          setShiftEditForm({
+                                            ...shiftEditForm,
+                                            shift_date: e.target.value,
+                                          })
+                                        }
+                                        className="rounded border px-2 py-0.5"
+                                      />
+                                      <select
+                                        value={shiftEditForm.mentor_id}
+                                        onChange={(e) =>
+                                          setShiftEditForm({
+                                            ...shiftEditForm,
+                                            mentor_id: Number(e.target.value),
+                                          })
+                                        }
+                                        className="rounded border px-2 py-0.5"
+                                      >
+                                        <option value="">Mentor…</option>
+                                        {mentors.map((u) => (
+                                          <option key={u.id} value={u.id}>
+                                            {u.full_name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </span>
+                                  )}
+                                  <span className="ml-auto flex gap-3">
+                                    {isEditing ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={cancelEditShift}
+                                          className="text-slate-600 hover:underline"
+                                        >
+                                          Cancel
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={saveEditShift}
+                                          className="text-blue-600 hover:underline"
+                                        >
+                                          Save
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => startEditShift(s)}
+                                        className="text-blue-600 hover:underline"
+                                      >
+                                        Edit
+                                      </button>
+                                    )}
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
         </div>
@@ -535,33 +758,44 @@ export function MenteesAdminPage() {
             {archivedMentees.length === 0 ? (
               <div className="text-sm text-slate-500">No archived mentees.</div>
             ) : (
-              <ul className="divide-y text-sm">
-                {archivedMentees.map((m) => (
-                  <li
-                    key={m.id}
-                    className="flex items-center justify-between py-2"
+              <div className="text-sm">
+                {archivedWaves.map(([wave, list]) => (
+                  <div
+                    key={wave ?? "none"}
+                    className="mb-4 rounded-lg border border-slate-200 dark:border-slate-700"
                   >
-                    <span>
-                      <span className="font-medium">{m.full_name}</span>
-                      <span className="ml-2 text-slate-500">
-                        {m.property.name}
-                        {m.wave != null && <> · Wave {m.wave}</>} · started{" "}
-                        {m.mentoring_start_date}
-                        {m.archived_at && (
-                          <> · archived {m.archived_at.slice(0, 10)}</>
-                        )}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => unarchiveMentee(m)}
-                      className="text-blue-600 hover:underline"
-                    >
-                      Unarchive
-                    </button>
-                  </li>
+                    <div className="flex items-center justify-between rounded-t-lg bg-slate-50 px-4 py-2 dark:bg-slate-900">
+                      <h3 className="font-semibold">
+                        {waveLabel(wave)}
+                        <span className="ml-2 text-xs font-normal text-slate-500">
+                          ({list.length} mentee{list.length === 1 ? "" : "s"})
+                        </span>
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => unarchiveWave(wave, list)}
+                        className="rounded border border-blue-300 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900/30"
+                      >
+                        Unarchive
+                      </button>
+                    </div>
+                    <ul className="divide-y">
+                      {list.map((m) => (
+                        <li key={m.id} className="px-4 py-2">
+                          <span className="font-medium">{m.full_name}</span>
+                          <span className="ml-2 text-slate-500">
+                            {m.property.name} · started{" "}
+                            {m.mentoring_start_date}
+                            {m.archived_at && (
+                              <> · archived {m.archived_at.slice(0, 10)}</>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
         )}

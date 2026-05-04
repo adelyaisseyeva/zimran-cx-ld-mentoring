@@ -5,6 +5,7 @@ import { useTheme } from "../theme/ThemeContext";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  DashboardIcon,
   ManageIcon,
   MenteesIcon,
   ShiftsIcon,
@@ -40,6 +41,7 @@ export function Sidebar() {
 
   const collapsed = sidebarHidden;
   const items: NavItem[] = [
+    { to: "/dashboard", label: "Dashboard", icon: <DashboardIcon />, visible: true },
     { to: "/mentees", label: "Mentees", icon: <MenteesIcon />, visible: true },
     {
       to: "/training",
@@ -105,9 +107,13 @@ export function Sidebar() {
           onClick={toggleSidebar}
           aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
           title={collapsed ? "Show sidebar" : "Hide sidebar"}
-          className="rounded p-1 text-slate-500 hover:bg-slate-100"
+          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
         >
-          {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+          {collapsed ? (
+            <ChevronRightIcon className="!h-3.5 !w-3.5" />
+          ) : (
+            <ChevronLeftIcon className="!h-3.5 !w-3.5" />
+          )}
         </button>
       </div>
 

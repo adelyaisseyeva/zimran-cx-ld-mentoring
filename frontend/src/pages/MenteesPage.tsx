@@ -87,6 +87,13 @@ export function MenteesPage() {
         d.shifts.some((s) => s.mentor_id === mentorFilter)
     );
   const filteredMentees = filtered.map((d) => d.mentee);
+  const cardsData =
+    mentorFilter === "all"
+      ? filtered
+      : filtered.map((d) => ({
+          ...d,
+          shifts: d.shifts.filter((s) => s.mentor_id === mentorFilter),
+        }));
 
   return (
     <div>
@@ -146,9 +153,19 @@ export function MenteesPage() {
           </div>
         </div>
       </div>
-      {view === "cards" && <MenteesCardsView data={filtered} />}
-      {view === "detail" && <MenteesDetailView mentees={filteredMentees} />}
-      {view === "board" && <MenteesBoardView mentees={filteredMentees} />}
+      {view === "cards" && <MenteesCardsView data={cardsData} />}
+      {view === "detail" && (
+        <MenteesDetailView
+          mentees={filteredMentees}
+          mentorFilter={mentorFilter}
+        />
+      )}
+      {view === "board" && (
+        <MenteesBoardView
+          mentees={filteredMentees}
+          mentorFilter={mentorFilter}
+        />
+      )}
     </div>
   );
 }

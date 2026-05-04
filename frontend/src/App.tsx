@@ -12,6 +12,7 @@ import { TopicsAdminPage } from "./pages/TopicsAdminPage";
 import { UsersAdminPage } from "./pages/UsersAdminPage";
 import { MenteesAdminPage } from "./pages/MenteesAdminPage";
 import { TrainingPage } from "./pages/TrainingPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { ThemeProvider } from "./theme/ThemeContext";
 
 export default function App() {
@@ -28,12 +29,14 @@ export default function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<Navigate to="/mentees" replace />} />
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/mentees" element={<MenteesPage />} />
             <Route path="/mentees/:menteeId" element={<MenteeDetailPage />} />
             <Route path="/shifts/:shiftId/scorecard" element={<ScorecardFormPage />} />
             <Route path="/my-shifts" element={<MyShiftsPage />} />
             <Route path="/training" element={<TrainingPage />} />
+            <Route path="/training/:moduleKey" element={<TrainingPage />} />
             <Route
               path="/admin/properties"
               element={

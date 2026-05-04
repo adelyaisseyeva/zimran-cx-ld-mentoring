@@ -26,7 +26,27 @@
       "Bash(curl -i -X POST http://localhost:8000/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@example.com\",\"password\":\"changeme\"}')",
       "Bash(PGPASSWORD=mentors psql -h localhost -U mentors -d mentors -c \"SELECT 'mentees' AS t, COUNT\\(*\\) FROM mentees UNION ALL SELECT 'shifts', COUNT\\(*\\) FROM shifts UNION ALL SELECT 'users', COUNT\\(*\\) FROM users UNION ALL SELECT 'properties', COUNT\\(*\\) FROM properties;\")",
       "Skill(claude-api)",
-      "Skill(claude-api:*)"
+      "Skill(claude-api:*)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(python -m pytest tests/test_scorecards_router.py -x)",
+      "Bash(python3 -m pytest tests/test_scorecards_router.py -x)",
+      "Bash(.venv/bin/python -m pytest tests/test_scorecards_router.py -x)",
+      "Bash(curl -s http://localhost:5173/training)",
+      "Bash(curl -sI http://localhost:5173/)",
+      "Bash(curl -s http://localhost:5173/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/training/background_check_training.pdf)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:8000/api/users)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/training/wrong_email_training.pdf)",
+      "Bash(ps -p 81724 -o pid,command)",
+      "Bash(kill 81724)",
+      "Bash(.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload)",
+      "Bash(git -C /Users/temporary/mentors remote -v)",
+      "Bash(git -C /Users/temporary/mentors status -s)",
+      "Bash(git -C /Users/temporary/mentors branch --show-current)",
+      "Bash(git ls-remote *)",
+      "Bash(echo \"exit:$?\")"
     ]
   }
 }

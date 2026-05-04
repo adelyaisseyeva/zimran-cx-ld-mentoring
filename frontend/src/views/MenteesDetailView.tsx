@@ -85,58 +85,58 @@ const AreasIcon = (
   </svg>
 );
 
-const THEMES: Record<string, CriterionTheme> = {
+export const THEMES: Record<string, CriterionTheme> = {
   tech_proficiency: {
     border: "border-l-4 border-l-blue-500",
-    bg: "bg-blue-50 dark:bg-slate-800",
-    iconColor: "text-blue-600 dark:text-blue-300",
+    bg: "bg-blue-50 dark:bg-blue-950/50",
+    iconColor: "text-blue-600 dark:text-blue-200",
     icon: TechIcon,
   },
   tone_cascades: {
     border: "border-l-4 border-l-pink-500",
-    bg: "bg-pink-50 dark:bg-slate-800",
-    iconColor: "text-pink-600 dark:text-pink-300",
+    bg: "bg-pink-50 dark:bg-pink-950/50",
+    iconColor: "text-pink-600 dark:text-pink-200",
     icon: ToneIcon,
   },
   attention: {
     border: "border-l-4 border-l-amber-500",
-    bg: "bg-amber-50 dark:bg-slate-800",
-    iconColor: "text-amber-600 dark:text-amber-300",
+    bg: "bg-amber-50 dark:bg-amber-950/50",
+    iconColor: "text-amber-600 dark:text-amber-200",
     icon: AttentionIcon,
   },
   learning_curve: {
     border: "border-l-4 border-l-emerald-500",
-    bg: "bg-emerald-50 dark:bg-slate-800",
-    iconColor: "text-emerald-600 dark:text-emerald-300",
+    bg: "bg-emerald-50 dark:bg-emerald-950/50",
+    iconColor: "text-emerald-600 dark:text-emerald-200",
     icon: LearningIcon,
   },
   productivity_pace: {
     border: "border-l-4 border-l-cyan-500",
-    bg: "bg-cyan-50 dark:bg-slate-800",
-    iconColor: "text-cyan-600 dark:text-cyan-300",
+    bg: "bg-cyan-50 dark:bg-cyan-950/50",
+    iconColor: "text-cyan-600 dark:text-cyan-200",
     icon: PaceIcon,
   },
   discipline_engagement: {
     border: "border-l-4 border-l-indigo-500",
-    bg: "bg-indigo-50 dark:bg-slate-800",
-    iconColor: "text-indigo-600 dark:text-indigo-300",
+    bg: "bg-indigo-50 dark:bg-indigo-950/50",
+    iconColor: "text-indigo-600 dark:text-indigo-200",
     icon: DisciplineIcon,
   },
   strengths: {
     border: "border-l-4 border-l-teal-500",
-    bg: "bg-teal-50 dark:bg-slate-800",
-    iconColor: "text-teal-600 dark:text-teal-300",
+    bg: "bg-teal-50 dark:bg-teal-950/50",
+    iconColor: "text-teal-600 dark:text-teal-200",
     icon: StrengthsIcon,
   },
   areas_for_improvement: {
     border: "border-l-4 border-l-rose-500",
-    bg: "bg-rose-50 dark:bg-slate-800",
-    iconColor: "text-rose-600 dark:text-rose-300",
+    bg: "bg-rose-50 dark:bg-rose-950/50",
+    iconColor: "text-rose-600 dark:text-rose-200",
     icon: AreasIcon,
   },
 };
 
-const CRITERIA: CriterionInfo[] = [
+export const CRITERIA: CriterionInfo[] = [
   {
     key: "tech_proficiency",
     label: "Tech Proficiency",
@@ -262,6 +262,39 @@ function CriterionInfoTooltip({ info }: { info: CriterionInfo }) {
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-");
   return `${Number(m)}/${Number(d)}/${y}`;
+}
+
+function StatusPill({
+  status,
+}: {
+  status: "draft" | "submitted" | "locked" | null;
+}) {
+  if (status === "submitted") {
+    return (
+      <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">
+        Submitted
+      </span>
+    );
+  }
+  if (status === "locked") {
+    return (
+      <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-200">
+        Done
+      </span>
+    );
+  }
+  if (status === "draft") {
+    return (
+      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+        Draft
+      </span>
+    );
+  }
+  return (
+    <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+      Not started
+    </span>
+  );
 }
 
 function AISummaryBlock({
@@ -417,7 +450,13 @@ function ExampleText({ text }: { text: string }) {
   );
 }
 
-export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
+export function MenteesDetailView({
+  mentees,
+  mentorFilter = "all",
+}: {
+  mentees: Mentee[];
+  mentorFilter?: number | "all";
+}) {
   const { user } = useAuth();
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [mentors, setMentors] = useState<AdminUser[]>([]);
@@ -427,6 +466,9 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   const [topicResponses, setTopicResponses] = useState<Record<number, TopicResponse>>({});
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editingAfterSubmit, setEditingAfterSubmit] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [openDays, setOpenDays] = useState<Record<number, boolean>>({
     1: true,
     2: true,
@@ -446,6 +488,8 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   }, []);
 
   useEffect(() => {
+    setEditingAfterSubmit(false);
+    setSubmitError(null);
     if (selectedShiftId === null) {
       setScorecard(null);
       setTopics([]);
@@ -479,6 +523,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
   const mentorById = new Map(mentors.map((u) => [u.id, u]));
 
   const rows = shifts
+    .filter((s) => mentorFilter === "all" || s.mentor_id === mentorFilter)
     .map((s) => ({
       shift: s,
       mentee: menteeById.get(s.mentee_id),
@@ -501,12 +546,17 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
     (scorecard?.criteria ?? []).map((c) => [c.criterion_key, c])
   );
 
-  const canEdit =
+  const hasEditPermission =
     !!selected &&
     !!user &&
     scorecard?.status !== "locked" &&
     (user.role === "admin" ||
       (user.role === "mentor" && selected.shift.mentor_id === user.id));
+
+  // Once submitted, fields lock until the user clicks Edit.
+  const isSubmitted = scorecard?.status === "submitted";
+  const canEdit =
+    hasEditPermission && (!isSubmitted || editingAfterSubmit);
 
   const debouncedSave = useDebouncedCallback(async (patch: object) => {
     if (!selectedShiftId) return;
@@ -557,6 +607,39 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
       setTopicResponses((prev) => ({ ...prev, [topicId]: r }));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const submitScorecard = async () => {
+    if (!selectedShiftId) return;
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const updated = await api<Scorecard>(
+        `/scorecards/by-shift/${selectedShiftId}/submit`,
+        { method: "POST" }
+      );
+      setScorecard(updated);
+      setEditingAfterSubmit(false);
+    } catch (err) {
+      const e = err as {
+        status: number;
+        details?: { errors?: { field: string; message: string }[]; detail?: unknown };
+      };
+      const errs = e.details?.errors;
+      if (errs && errs.length > 0) {
+        setSubmitError(
+          `Cannot submit yet — fill in: ${errs
+            .map((x) => `${x.field} (${x.message})`)
+            .join("; ")}`
+        );
+      } else {
+        setSubmitError(
+          `Submit failed (${e.status}): ${JSON.stringify(e.details?.detail ?? e)}`
+        );
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -625,16 +708,14 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                             <button
                               type="button"
                               onClick={() => setSelectedShiftId(shift.id)}
-                              className={`block w-full rounded px-3 py-2 text-left text-slate-900 dark:text-slate-100 ${
-                                active
-                                  ? "bg-blue-100 dark:bg-blue-900/40"
-                                  : "hover:bg-slate-100 dark:hover:bg-slate-800"
-                              }`}
+                              className={`detail-sidebar-row ${
+                                active ? "is-active" : ""
+                              } block w-full rounded px-3 py-2 text-left`}
                             >
                               <div className="font-medium">
                                 {mentee!.full_name}
                               </div>
-                              <div className="text-xs text-slate-500 dark:text-slate-400">
+                              <div className="row-sub text-xs">
                                 {mentor!.full_name}
                               </div>
                             </button>
@@ -681,10 +762,53 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                     <dd className="text-slate-900">{selected.mentee!.wave}</dd>
                   </>
                 )}
-                <dt className="text-slate-500">Status</dt>
-                <dd className="text-slate-900">{scorecard?.status ?? "not started"}</dd>
               </dl>
             </header>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
+                  Status
+                </span>
+                <StatusPill status={scorecard?.status ?? null} />
+                {scorecard?.submitted_at && (
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    submitted {formatDate(scorecard.submitted_at.slice(0, 10))}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {hasEditPermission && scorecard?.status === "draft" && (
+                  <button
+                    type="button"
+                    onClick={submitScorecard}
+                    disabled={submitting}
+                    className="rounded bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submitting ? "Submitting…" : "Submit"}
+                  </button>
+                )}
+                {hasEditPermission && isSubmitted && !editingAfterSubmit && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingAfterSubmit(true)}
+                    className="rounded border border-amber-300 px-3 py-1 text-sm font-medium text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900/30"
+                  >
+                    Edit
+                  </button>
+                )}
+                {hasEditPermission && isSubmitted && editingAfterSubmit && (
+                  <span className="rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-200">
+                    Editing — admin will be notified
+                  </span>
+                )}
+              </div>
+            </div>
+            {submitError && (
+              <div className="rounded bg-red-50 p-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
+                {submitError}
+              </div>
+            )}
 
             <div className="border-t pt-5">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -750,12 +874,12 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                 Summary
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="overflow-hidden rounded-xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 to-emerald-50 dark:border-teal-700 dark:from-slate-800 dark:to-slate-800">
-                  <div className="flex items-center gap-2 bg-teal-500/15 px-4 py-2 dark:bg-teal-900/40">
-                    <span className="text-teal-700 dark:text-teal-200">
+                <div className="criterion-tile flex flex-col rounded-lg border border-l-4 border-l-teal-500 bg-teal-50 p-3 dark:bg-teal-950/50">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className={THEMES.strengths.iconColor}>
                       {THEMES.strengths.icon}
                     </span>
-                    <div className="text-base font-bold text-teal-900 dark:text-teal-100">
+                    <div className="criterion-label text-base font-bold">
                       Strengths
                     </div>
                   </div>
@@ -764,19 +888,17 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                     value={scorecard?.strengths ?? ""}
                     onChange={(e) => updateField("strengths", e.target.value)}
                     placeholder={
-                      canEdit
-                        ? "What did the mentee do well? Be specific…"
-                        : "—"
+                      canEdit ? "What did the mentee do well? Be specific…" : "—"
                     }
-                    className="min-h-[140px] w-full bg-white px-4 py-3 text-sm leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-50"
+                    className="criterion-input min-h-[120px] w-full rounded border bg-white px-3 py-2 text-sm leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
                 </div>
-                <div className="overflow-hidden rounded-xl border-2 border-rose-300 bg-gradient-to-br from-rose-50 to-orange-50 dark:border-rose-700 dark:from-slate-800 dark:to-slate-800">
-                  <div className="flex items-center gap-2 bg-rose-500/15 px-4 py-2 dark:bg-rose-900/40">
-                    <span className="text-rose-700 dark:text-rose-200">
+                <div className="criterion-tile flex flex-col rounded-lg border border-l-4 border-l-rose-500 bg-rose-50 p-3 dark:bg-rose-950/50">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className={THEMES.areas_for_improvement.iconColor}>
                       {THEMES.areas_for_improvement.icon}
                     </span>
-                    <div className="text-base font-bold text-rose-900 dark:text-rose-100">
+                    <div className="criterion-label text-base font-bold">
                       Areas for improvement
                     </div>
                   </div>
@@ -787,7 +909,7 @@ export function MenteesDetailView({ mentees }: { mentees: Mentee[] }) {
                       updateField("areas_for_improvement", e.target.value)
                     }
                     placeholder={canEdit ? "What to work on next?" : "—"}
-                    className="min-h-[140px] w-full bg-white px-4 py-3 text-sm leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-50"
+                    className="criterion-input min-h-[120px] w-full rounded border bg-white px-3 py-2 text-sm leading-relaxed disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
                 </div>
               </div>

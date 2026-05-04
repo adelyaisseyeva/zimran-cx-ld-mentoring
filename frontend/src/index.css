@@ -71,7 +71,6 @@ body {
   --crit-sub: rgb(71 85 105); /* slate-600 */
 }
 .dark .criterion-tile {
-  background-color: rgb(30 41 59) !important; /* slate-800 — wins over bg-{color}-50 */
   --crit-text: rgb(241 245 249); /* slate-100 */
   --crit-sub: rgb(203 213 225); /* slate-300 */
 }
@@ -88,6 +87,33 @@ body {
   background-color: rgb(15 23 42) !important; /* slate-900 — readable inside the tile */
   color: rgb(241 245 249) !important;
   border-color: rgb(51 65 85) !important;
+}
+
+/* Sidebar list — selected row contrast in both modes */
+.detail-sidebar-row {
+  color: rgb(15 23 42); /* slate-900 */
+}
+.detail-sidebar-row .row-sub {
+  color: rgb(71 85 105); /* slate-600 */
+}
+.detail-sidebar-row.is-active {
+  background-color: rgb(219 234 254) !important; /* blue-100 */
+}
+.dark .detail-sidebar-row {
+  color: rgb(226 232 240); /* slate-200 */
+}
+.dark .detail-sidebar-row .row-sub {
+  color: rgb(148 163 184); /* slate-400 */
+}
+.dark .detail-sidebar-row.is-active {
+  background-color: rgb(30 58 138) !important; /* blue-900 */
+  color: rgb(241 245 249) !important;
+}
+.dark .detail-sidebar-row.is-active .row-sub {
+  color: rgb(191 219 254) !important; /* blue-200 */
+}
+.dark .detail-sidebar-row:not(.is-active):hover {
+  background-color: rgb(30 41 59) !important; /* slate-800 */
 }
 
 /* Phoenix art (raster image) — animated container layered on top */

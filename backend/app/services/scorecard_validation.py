@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
 from app.models.scorecard import CRITERION_KEYS, Scorecard
-from app.models.topic import Topic, TopicResponse
 
 
 @dataclass
@@ -17,6 +16,9 @@ class SubmissionValidationError(Exception):
 
 
 async def validate_for_submission(scorecard: Scorecard) -> list[ValidationError]:
+    """Submission requires every criterion (score + comment) plus the
+    strengths / areas-for-improvement free-text fields. The day's topic
+    checklist is informational and is intentionally NOT enforced here."""
     errors: list[ValidationError] = []
 
     if not (scorecard.strengths or "").strip():
@@ -32,19 +34,5 @@ async def validate_for_submission(scorecard: Scorecard) -> list[ValidationError]
             errors.append(ValidationError(f"criteria.{key}.score", "score required"))
         if c is None or not (c.comment or "").strip():
             errors.append(ValidationError(f"criteria.{key}.comment", "comment required"))
-
-    shift = await scorecard.shift
-    active_topic_ids = set(
-        await Topic.filter(day_number=shift.day_number, is_active=True).values_list(
-            "id", flat=True
-        )
-    )
-    responded_topic_ids = set(
-        await TopicResponse.filter(shift_id=shift.id).values_list("topic_id", flat=True)
-    )
-    if not active_topic_ids.issubset(responded_topic_ids):
-        errors.append(
-            ValidationError("topic_responses", "all active topics must have a response")
-        )
 
     return errors

@@ -2,6 +2,25 @@ type IconProps = { className?: string };
 
 const baseSvg = "h-5 w-5 shrink-0";
 
+export function DashboardIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${baseSvg} ${className ?? ""}`}
+    >
+      <rect x="3" y="3" width="8" height="9" rx="1.5" />
+      <rect x="13" y="3" width="8" height="5" rx="1.5" />
+      <rect x="3" y="14" width="8" height="7" rx="1.5" />
+      <rect x="13" y="10" width="8" height="11" rx="1.5" />
+    </svg>
+  );
+}
+
 export function MenteesIcon({ className }: IconProps) {
   return (
     <svg
