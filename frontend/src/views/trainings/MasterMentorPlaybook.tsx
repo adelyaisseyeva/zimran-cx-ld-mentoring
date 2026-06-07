@@ -59,16 +59,6 @@ function Callout({
   );
 }
 
-function Steps({ items }: { items: ReactNode[] }) {
-  return (
-    <ol className="ml-5 list-decimal space-y-1">
-      {items.map((item, i) => (
-        <li key={i}>{item}</li>
-      ))}
-    </ol>
-  );
-}
-
 export function MasterMentorPlaybook() {
   return (
     <div className="space-y-6">
