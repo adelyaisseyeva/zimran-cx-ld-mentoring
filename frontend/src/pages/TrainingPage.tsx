@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { MasterMentorPlaybook } from "../views/trainings/MasterMentorPlaybook";
 
 type Training = {
   key: string;
@@ -11,6 +12,7 @@ type Training = {
   pdf?: { url: string; filename: string };
   examples?: { url: string; label: string }[];
   iframe?: { url: string };
+  component?: string; // key into COMPONENT_REGISTRY for built-in, in-app courses
 };
 
 const ICON_CLASS = "h-8 w-8";
@@ -74,6 +76,20 @@ const Icons = {
       <path d="M16 16l3 3M19 16l-3 3" stroke="currentColor" />
     </svg>
   ),
+  Shield: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={ICON_CLASS}
+    >
+      <path d="M12 3l7 3v6c0 4-3 6.5-7 9-4-2.5-7-5-7-9V6z" />
+      <path d="M9.5 12l1.8 1.8L15 10" />
+    </svg>
+  ),
 };
 
 const ACCENTS: Record<
@@ -104,6 +120,12 @@ const ACCENTS: Record<
     text: "text-rose-700 dark:text-rose-200",
     ring: "hover:ring-rose-300",
   },
+  amber: {
+    border: "border-l-amber-500",
+    bg: "bg-amber-50 dark:bg-amber-950/60 dark:ring-1 dark:ring-amber-500/40",
+    text: "text-amber-700 dark:text-amber-200",
+    ring: "hover:ring-amber-300",
+  },
 };
 
 const MENTOR_TRAININGS: Training[] = [
@@ -117,7 +139,20 @@ const MENTOR_TRAININGS: Training[] = [
       url: "https://mentoring-training-april.vercel.app/course/module/1?user_id=1",
     },
   },
+  {
+    key: "master_mentor_playbook",
+    title: "Master Mentor Playbook",
+    description:
+      "Run your 3-day file end-to-end: routines, morning trainings, newbie management, calibration, and feedback.",
+    accent: "amber",
+    icon: Icons.Shield,
+    component: "master_mentor_playbook",
+  },
 ];
+
+const COMPONENT_REGISTRY: Record<string, React.ReactNode> = {
+  master_mentor_playbook: <MasterMentorPlaybook />,
+};
 
 const MENTEE_TRAININGS: Training[] = [
   {
@@ -400,6 +435,10 @@ function ActivePanel({
         </div>
       )}
 
+      {training.component && COMPONENT_REGISTRY[training.component] && (
+        <div className="mb-4">{COMPONENT_REGISTRY[training.component]}</div>
+      )}
+
       {training.examples && training.examples.length > 0 && (
         <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900">
           <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
@@ -509,7 +548,7 @@ function ActivePanel({
           )}
         </div>
       ) : (
-        !training.iframe && (
+        !training.iframe && !training.component && (
           <div className="rounded border-2 border-dashed border-slate-300 bg-slate-50 p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
             Content coming soon — this module hasn't been written yet.
           </div>
