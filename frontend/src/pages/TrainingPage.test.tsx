@@ -24,6 +24,10 @@ describe("TrainingPage — Master Mentor Playbook", () => {
     ) as unknown as typeof fetch;
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("shows the new tile in the mentor section", () => {
     renderAt("/training");
     expect(
