@@ -1,0 +1,26 @@
+# Per-app egress allowlist. The namespace has a default-deny NetworkPolicy;
+# DNS and the LiteLLM endpoint are already allowed by namespace-level rules.
+# This app's only other egress need is Postgres on labs-shared (port 5432).
+#
+# TODO(ask Infra): replace the placeholder CIDR below with the labs-shared
+# RDS endpoint CIDR (/32 of its resolved IP, or the subnet range Infra
+# recommends).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mentor-evaluation-egress
+  namespace: labs-apps
+spec:
+  podSelector:
+    matchLabels:
+      app: mentor-evaluation
+  policyTypes:
+  - Egress
+  egress:
+  # Postgres on labs-shared — placeholder CIDR, see TODO above.
+  - to:
+    - ipBlock:
+        cidr: 203.0.113.0/24
+    ports:
+    - protocol: TCP
+      port: 5432

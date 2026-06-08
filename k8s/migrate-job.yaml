@@ -1,0 +1,70 @@
+# One-shot migration Job, rendered + applied by labs-deploy-workflows BEFORE
+# the Deployment rollout. <SHA> and <IMAGE> are substituted by the deploy
+# workflow at deploy time — do NOT fill them in here, and do NOT add this
+# file to kustomization.yaml resources.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mentor-evaluation-migrate-<SHA>
+  namespace: labs-apps
+  labels:
+    app: mentor-evaluation
+    component: migrate
+    sha: <SHA>
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      # Required so ASCP can resolve `labs/mentor-evaluation` via IRSA.
+      serviceAccountName: labs-secret-mounter
+      nodeSelector:
+        zimran.io/workload-zone: labs
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: <IMAGE>
+          command: ["aerich", "upgrade"]
+          # Pull EVERY key from the synced Secret — the app's pydantic-settings
+          # Settings may require non-DB fields (llm_key) at import time.
+          envFrom:
+            - secretRef:
+                name: mentor-evaluation-secrets
+          env:
+            # aerich's Tortoise config reads DATABASE_URL; the SM key is
+            # db_url. This remap makes both names available.
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mentor-evaluation-secrets
+                  key: db_url
+          # Mount the SPC so ASCP keeps the synced Secret alive while the
+          # Job runs.
+          volumeMounts:
+            - name: app-secrets
+              mountPath: /mnt/secrets-store
+              readOnly: true
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: app-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mentor-evaluation-secrets

@@ -1,0 +1,19 @@
+# Entry point for `kubectl apply -k k8s/`. migrate-job.yaml is deliberately
+# NOT listed — labs-deploy-workflows renders and applies it separately before
+# the Deployment rollout.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: labs-apps
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - secretproviderclass.yaml
+  - networkpolicy-egress.yaml
+
+# `images:` entry consumed by zimran-labs/labs-deploy-workflows. The deploy
+# workflow runs `kustomize edit set image app=<ECR-URI>` at deploy time.
+images:
+  - name: app
+    newName: placeholder
+    newTag: placeholder

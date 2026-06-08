@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: mentors
+      POSTGRES_USER: mentors
+      POSTGRES_PASSWORD: mentors
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mentors"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    environment:
+      ENVIRONMENT: smoke
+      DATABASE_URL: postgres://mentors:mentors@postgres:5432/mentors
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy

@@ -1,0 +1,45 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mentor-evaluation
+  namespace: labs-apps
+  labels:
+    app: mentor-evaluation
+    zimran.io/workload-zone: labs
+  annotations:
+    # --- Shared ALB membership ---
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/group.name: labs-shared
+    alb.ingress.kubernetes.io/group.order: "200"
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    # --- Okta OIDC ---
+    # The AWS Load Balancer Controller does NOT inherit auth annotations
+    # across an IngressGroup; every per-app Ingress re-declares the block.
+    alb.ingress.kubernetes.io/auth-type: oidc
+    alb.ingress.kubernetes.io/auth-idp-oidc: |
+      {
+        "issuer": "https://zimran.okta.com",
+        "authorizationEndpoint": "https://zimran.okta.com/oauth2/v1/authorize",
+        "tokenEndpoint": "https://zimran.okta.com/oauth2/v1/token",
+        "userInfoEndpoint": "https://zimran.okta.com/oauth2/v1/userinfo",
+        "secretName": "labs-alb-okta-creds"
+      }
+    alb.ingress.kubernetes.io/auth-on-unauthenticated-request: authenticate
+    alb.ingress.kubernetes.io/auth-scope: openid email profile
+    alb.ingress.kubernetes.io/auth-session-cookie: ALB-LABS-AUTH
+    alb.ingress.kubernetes.io/auth-session-timeout: "604800"
+spec:
+  ingressClassName: alb
+  rules:
+  - host: mentor-evaluation.labs.zimran.net
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mentor-evaluation
+            port:
+              number: 80

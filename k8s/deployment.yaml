@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mentor-evaluation
+  namespace: labs-apps
+  labels:
+    app: mentor-evaluation
+    zimran.io/workload-zone: labs
+  annotations:
+    zimran.io/owner-team: cx
+    zimran.io/on-call: adelya.isseyeva@zimran.io
+    zimran.io/ownership-review-at: "2027-06-07"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mentor-evaluation
+  template:
+    metadata:
+      labels:
+        app: mentor-evaluation
+        zimran.io/workload-zone: labs
+    spec:
+      # Pin to the labs node group via positive selection. The node group
+      # is untainted, so no toleration is required.
+      nodeSelector:
+        zimran.io/workload-zone: labs
+      # Shared SA carrying the IRSA role with read access to labs/* AWS
+      # Secrets Manager paths — required because this pod mounts an SPC.
+      serviceAccountName: labs-secret-mounter
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        # The bare `app` reference is rewritten by kustomize at deploy time
+        # using the `images: [{name: app, ...}]` entry in kustomization.yaml.
+        # Do NOT replace with a literal ECR URL.
+        image: app
+        ports:
+        - name: http
+          containerPort: 8000
+        env:
+        - name: APP_NAME
+          value: mentor-evaluation
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: mentor-evaluation-secrets
+              key: db_url
+        # AI summary feature (LiteLLM) is deferred — when re-enabled, add
+        # LLM_API_URL (LiteLLM endpoint from Infra) and LLM_API_KEY
+        # (secretKeyRef → llm_key) here, plus the llm_key entry in
+        # secretproviderclass.yaml.
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 30
+        volumeMounts:
+        - name: secrets-store
+          mountPath: /mnt/secrets-store
+          readOnly: true
+      volumes:
+      - name: secrets-store
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: mentor-evaluation-secrets

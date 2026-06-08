@@ -3,7 +3,8 @@ node_modules
 __pycache__
 .pytest_cache
 frontend/dist
-backend/.venv
 .env
 .git
 docs
+*.egg-info
+.ruff_cache
